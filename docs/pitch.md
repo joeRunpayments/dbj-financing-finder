@@ -7,6 +7,9 @@ Live: https://joerunpayments.github.io/dbj-financing-finder/
 1. Open the finder on your phone and on the laptop that drives the screen.
 2. On the laptop, open three tabs: the finder, the officer view, and the DBJ
    rules desk. Tap "Start fresh" if the finder says "Welcome back".
+   On the officer tab, type an officer name and a lender (for example JN
+   Bank) into the boxes at the top before you go on: a decision cannot be
+   recorded without them.
 3. On the laptop, confirm the venue Wi-Fi works: the AI helper needs a
    signal. If it ever fails on stage, tap **Answer the questions instead**
    and carry on; everything else works without it.
