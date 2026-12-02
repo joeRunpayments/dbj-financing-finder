@@ -152,8 +152,17 @@ function factRow(row) {
   const found = answerLabel(state.rules, row.field, row.verified);
   const docInput = () => h('input', {
     type: 'text', list: 'doc-names', value: state.docFor[row.field] ?? (row.proving[0]?.name || ''),
-    placeholder: 'Which document?', 'aria-label': `Document you checked ${row.short} against`,
-    oninput: (e) => { state.docFor[row.field] = e.target.value; },
+    placeholder: 'Type or pick a document', 'aria-label': `Document you checked ${row.short} against`,
+    'aria-invalid': state.rowError?.field === row.field ? 'true' : null,
+    'aria-describedby': state.rowError?.field === row.field ? `err-${row.field}` : null,
+    oninput: (e) => {
+      state.docFor[row.field] = e.target.value;
+      if (state.rowError?.field === row.field) {
+        state.rowError = null;
+        e.target.removeAttribute('aria-invalid');
+        document.getElementById(`err-${row.field}`)?.remove();
+      }
+    },
   });
   const docChosen = () => (state.docFor[row.field] ?? (row.proving[0]?.name || '')).trim();
   const check = (value) => {
@@ -193,7 +202,7 @@ function factRow(row) {
       docInput(),
       h('button', { class: 'primary small', onclick: () => check(state.mismatchValue) }, 'Save what you found'),
       h('button', { class: 'link', onclick: () => { state.mismatch = null; render(true); } }, 'Cancel')),
-    state.rowError?.field === row.field && h('p', { class: 'row-error', role: 'alert' }, state.rowError.text),
+    state.rowError?.field === row.field && h('p', { class: 'row-error', role: 'alert', id: `err-${row.field}` }, state.rowError.text),
     !open && h('div', { class: 'fact-actions' },
       row.state === 'differs' && h('a', { class: 'link', href: '#rules' }, 'See what it changes in the rules'),
       h('button', { class: 'link', onclick: () => { uncheckFact(state.rules, state.facts, row.field); state.messageEdited = false; render(true); } }, 'Undo')));
@@ -281,6 +290,25 @@ function documentsSection() {
 
 // ---------- rules ----------
 
+function overrideField(draft, key, label, placeholder, message) {
+  const bad = !!draft.errors?.[key];
+  const id = `override-${key}-err`;
+  return h('label', {}, label,
+    h('input', {
+      type: 'text', value: draft[key], placeholder, 'data-field': key,
+      'aria-invalid': bad ? 'true' : null, 'aria-describedby': bad ? id : null,
+      oninput: (e) => {
+        draft[key] = e.target.value;
+        if (draft.errors?.[key] && e.target.value.trim()) {
+          draft.errors[key] = false;
+          e.target.removeAttribute('aria-invalid');
+          document.getElementById(id)?.remove();
+        }
+      },
+    }),
+    bad && h('span', { class: 'row-error', id, role: 'alert' }, message));
+}
+
 function overrideForm(r) {
   const draft = state.editingOverride;
   return h('div', { class: 'override-form' },
@@ -292,11 +320,19 @@ function overrideForm(r) {
     h('label', {}, 'Reason ',
       h('select', { onchange: (e) => { draft.reason = e.target.value; } },
         OVERRIDE_REASONS.map((x) => h('option', { value: x, selected: draft.reason === x }, x)))),
-    h('label', {}, 'Why, in your words', h('input', { type: 'text', value: draft.note, oninput: (e) => { draft.note = e.target.value; } })),
-    h('label', {}, 'Evidence', h('input', { type: 'text', value: draft.evidence, placeholder: 'Document, site visit, DBJ email…', oninput: (e) => { draft.evidence = e.target.value; } })),
+    overrideField(draft, 'note', 'Why, in your words', 'What makes the rule wrong for this case', 'Write why you are overriding this rule.'),
+    overrideField(draft, 'evidence', 'Evidence', 'Document, site visit, DBJ email…', 'Name the evidence you are relying on.'),
     h('div', { class: 'row' },
       h('button', { class: 'primary small', onclick: () => {
-        if (!draft.note.trim() || !draft.evidence.trim()) { state.error = 'An override needs your reason in words and the evidence.'; render(); return; }
+        draft.errors = {
+          note: !draft.note.trim(),
+          evidence: !draft.evidence.trim(),
+        };
+        if (draft.errors.note || draft.errors.evidence) {
+          render(true);
+          document.querySelector(`.override-form [data-field="${draft.errors.note ? 'note' : 'evidence'}"]`)?.focus();
+          return;
+        }
         state.overrides[r.index] = { result: draft.result, reason: draft.reason, note: draft.note.trim(), evidence: draft.evidence.trim() };
         state.editingOverride = null; state.error = ''; state.messageEdited = false; render();
       } }, 'Save override'),

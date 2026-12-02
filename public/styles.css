@@ -398,3 +398,5 @@ details.group > summary { cursor: pointer; margin: 18px 0 8px; font-weight: 600;
 .compare.differs .compare-mark { color: var(--warn); }
 @media (max-width: 330px) { .compare { grid-template-columns: 1fr; } .compare-mark { display: none; } }
 @media (max-width: 420px) { .side { padding: 8px 10px; } .side-value { font-size: 16px; } .compare { gap: 6px; } }
+input[aria-invalid="true"] { border-color: var(--coral) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--coral) 30%, transparent); }
+.override-form .row-error { display: block; font-size: 14px; }
