@@ -101,6 +101,8 @@ export async function handle({ method, origin, caller, body }, { rules, rulesTex
     const result = await suggest({ rules, text, client });
     return json(200, result, origin);
   } catch (err) {
+    // The API's own error only, never the person's words.
+    console.error('helper error:', err?.status ?? '', err?.error?.error?.type ?? err?.name ?? '', String(err?.error?.error?.message ?? err?.message ?? '').slice(0, 300));
     if (err instanceof Anthropic.RateLimitError) return json(503, { error: 'The helper is busy. Try again in a minute, or answer the questions instead.' }, origin);
     if (err instanceof Anthropic.AuthenticationError) return json(503, { error: 'The helper is not set up yet. Answer the questions instead.' }, origin);
     if (err instanceof Anthropic.APIError) return json(502, { error: 'The helper could not answer just now. Answer the questions instead.' }, origin);
