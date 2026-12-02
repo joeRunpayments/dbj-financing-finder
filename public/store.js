@@ -3,7 +3,8 @@
 // application is submitted.
 //
 // 1. Kept in this browser's own storage (IndexedDB). Nothing is sent anywhere.
-// 2. Deleted after KEEP_DAYS days, checked every time the page opens.
+// 2. Deleted once older than KEEP_DAYS days: the page checks every time it
+//    opens and deletes anything expired (a web page cannot act while closed).
 // 3. Cleared by "Clear from this phone" and by "Start again".
 // 4. Checked again on the way back in, like a case file from outside.
 //

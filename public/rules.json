@@ -836,5 +836,15 @@
     "years": "Keep trading and keep records of every sale. You can apply again once you reach the time shown.",
     "revenue": "Ask your bank about DBJ financing for larger businesses.",
     "documents": "Get the missing document (your loan officer can tell you how) and apply again."
+  },
+  "safety": {
+    "title": "Stay safe from loan scams",
+    "short": "Never pay anyone who promises you a loan or grant. Call DBJ first: (876) 929-4000.",
+    "lines": [
+      "Nobody can guarantee you a loan or a grant in return for a payment.",
+      "Never send money, a deposit, or your bank PIN or password to someone who contacts you on WhatsApp, social media or by phone promising a loan.",
+      "Any fees on a real loan are set out in writing by the lender, in the loan agreement, before you sign.",
+      "If you are not sure, call DBJ on (876) 929-4000 or email info@dbankjm.com before you pay anything."
+    ]
   }
 }

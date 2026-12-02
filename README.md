@@ -63,12 +63,34 @@ the first slice of [`docs/underwriting-and-vetting.md`](docs/underwriting-and-ve
    or the results with their reasons, using the phone's own voice (Jamaican
    English where the phone has it). Nothing is sent to a server.
 
+## Trust, privacy and access
+
+1. **Stay safe from loan scams.** A line on the welcome screen and a card on
+   every result: nobody can guarantee a loan or grant for a payment; never
+   send money, a deposit, a PIN or a password to someone promising a loan on
+   WhatsApp, social media or the phone; real fees are written into the
+   lender's loan agreement; call DBJ before paying anything. The words live
+   in `rules.json` (`safety`), so DBJ owns them. It does not say DBJ
+   "never charges fees": its own pages list a commitment fee and a guarantee
+   fee.
+2. **A plain-language privacy notice** ([`privacy.html`](public/privacy.html)):
+   what is asked, where it is kept and for how long, what is sent and to
+   whom (including the host seeing an internet address, a WhatsApp share,
+   and online voices), what a saved case holds, what changes when accounts
+   arrive, and the Data Protection Act. It has its own "Clear everything
+   from this phone" button.
+3. **Accessibility.** Every text colour passes WCAG AA contrast (4.5:1) in
+   light and dark; a visible focus ring; buttons at least 44 px tall; each
+   new screen's heading takes focus so screen readers announce it; motion
+   off for people who turn it off.
+
 ## Stop and come back
 
 Answers and document photos are saved on the applicant's own phone as they
 go (IndexedDB), so a half-filled form is there when they come back:
 "Welcome back: 3 of 7 questions answered. Carry on?" Nothing is sent
-anywhere. It is deleted after 30 days, "Clear it from this phone" sits under
+anywhere. Once older than 30 days it is deleted the next time the page is
+opened (a web page cannot act while closed), "Clear it from this phone" sits under
 every screen, and "Start again" clears it too. What comes back is checked
 like a case file. Where a phone blocks storage, the page works as before
 without saving.

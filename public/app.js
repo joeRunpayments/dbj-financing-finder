@@ -35,6 +35,10 @@ function render(keepScroll = false) {
   else renderResults();
   if (!keepScroll) speech.stop();
   app.prepend(...topBar());
+  if (!keepScroll) {
+    const heading = app.querySelector('h2');
+    if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }); }
+  }
   window.scrollTo({ top: keepScroll ? y : 0 });
   saveSoon();
   renderSaveNote();
@@ -133,6 +137,7 @@ function renderWelcome() {
     state.cleared && h('p', { class: 'saved' }, 'Cleared. Nothing from this form is left on this phone.'),
     h('h2', {}, w.title),
     w.lines.map((l) => h('p', {}, l)),
+    h('p', { class: 'safety-line' }, h('strong', {}, 'Stay safe: '), state.rules.safety.short),
     h('div', { class: 'nav' }, h('span'), h('button', { class: 'primary', onclick: () => { state.cleared = false; goTo(0); } }, w.start)),
   );
 }
@@ -250,6 +255,13 @@ function resourcesCard() {
       ' ', h('a', { href: r.url, target: '_blank', rel: 'noopener' }, 'Learn more')))));
 }
 
+function safetyCard() {
+  const sf = state.rules.safety;
+  return h('article', { class: 'card safety' },
+    h('h3', {}, sf.title),
+    h('ul', { class: 'reasons' }, sf.lines.map((l) => h('li', { class: 'check' }, l))));
+}
+
 function answersCard() {
   return h('article', { class: 'card noprint' },
     h('h3', {}, 'Check your answers'),
@@ -315,7 +327,7 @@ function renderResults() {
     ));
   }
 
-  add(resourcesCard(), answersCard());
+  add(resourcesCard(), safetyCard(), answersCard());
 
   if (rest.length) {
     add(h('details', { class: 'notfit' },
@@ -420,7 +432,10 @@ async function start() {
     state.rules = JSON.parse(text);
     state.rulesFingerprint = await fingerprint(text);
     document.getElementById('asof').textContent = state.rules.asOf;
-    state.resume = store.restore(await store.load(), state.rules);
+    const kept = await store.load();
+    state.resume = store.restore(kept, state.rules);
+    // Expired or unusable: delete it now rather than leave it on the phone.
+    if (kept && !state.resume) await store.clear();
     // Saving needs IndexedDB. Where the phone blocks it, saving fails quietly and the page works as before.
     state.saveOk = typeof indexedDB !== 'undefined';
     window.addEventListener('online', () => render(true));

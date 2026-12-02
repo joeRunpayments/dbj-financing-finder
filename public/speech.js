@@ -1,19 +1,24 @@
 // "Read this to me": speaks the screen with the phone's own voice, for anyone
-// who finds reading hard or tiring. Uses the browser's built-in speech, so
-// nothing is sent to a server. Prefers a Jamaican English voice where the
-// phone has one, then other English voices.
+// who finds reading hard or tiring. Uses the browser's built-in speech and
+// prefers voices that run on the phone itself, Jamaican English first.
 
 const PREFERRED = ['en-JM', 'en-GB', 'en-US'];
 
 export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 
+// Voices built into the phone come first: an online voice (Chrome's Google
+// voices, for one) sends the words it reads to that service.
 function pickVoice() {
-  const voices = window.speechSynthesis.getVoices();
-  for (const lang of PREFERRED) {
-    const v = voices.find((x) => x.lang === lang) || voices.find((x) => x.lang?.replace('_', '-') === lang);
-    if (v) return v;
+  const all = window.speechSynthesis.getVoices();
+  for (const pool of [all.filter((v) => v.localService), all]) {
+    for (const lang of PREFERRED) {
+      const v = pool.find((x) => x.lang?.replace('_', '-') === lang);
+      if (v) return v;
+    }
+    const en = pool.find((x) => x.lang?.startsWith('en'));
+    if (en) return en;
   }
-  return voices.find((x) => x.lang?.startsWith('en')) || null;
+  return null;
 }
 
 // Turns "J$500,000" into words a voice reads well, and drops symbols it would spell out.
