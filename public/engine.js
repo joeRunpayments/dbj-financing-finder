@@ -1,0 +1,107 @@
+// Financing finder rules engine.
+//
+// Eligibility is decided here, by rules held as data in rules.json, never by a
+// model. Each programme lists conditions; each condition tests one answer.
+// A condition whose answer is "not sure" (or missing) is neither met nor
+// failed: it makes the programme a "might fit" and says what to check.
+
+export const FIT = 'fits';
+export const MAYBE = 'maybe';
+export const NO = 'no';
+
+const UNKNOWN = new Set([undefined, null, '', 'unsure']);
+
+function testCondition(cond, answers) {
+  const value = answers[cond.field];
+  if (UNKNOWN.has(value)) return null;
+  switch (cond.op) {
+    case 'in':
+      return Array.isArray(value)
+        ? value.some((v) => cond.value.includes(v))
+        : cond.value.includes(value);
+    case 'notIn':
+      return !cond.value.includes(value);
+    case 'eq':
+      return value === cond.value;
+    case 'gte':
+      return Number(value) >= cond.value;
+    case 'lte':
+      return Number(value) <= cond.value;
+    case 'has':
+      return Array.isArray(value) && value.includes(cond.value);
+    default:
+      throw new Error(`Unknown operator ${cond.op} in rule for ${cond.field}`);
+  }
+}
+
+// Returns { status, met, failed, unknown } for one programme.
+export function evaluate(programme, answers) {
+  const met = [];
+  const failed = [];
+  const unknown = [];
+  for (const cond of programme.conditions || []) {
+    const result = testCondition(cond, answers);
+    if (result === true) met.push(cond);
+    else if (result === false) failed.push(cond);
+    else unknown.push(cond);
+  }
+  let status = FIT;
+  if (failed.length) status = NO;
+  else if (unknown.length) status = MAYBE;
+  return { status, met, failed, unknown };
+}
+
+const ORDER = { [FIT]: 0, [MAYBE]: 1, [NO]: 2 };
+
+// Every programme with its result, best matches first, data order kept within a status.
+export function match(rules, answers) {
+  return rules.programmes
+    .map((programme, i) => ({ programme, i, ...evaluate(programme, answers) }))
+    .sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.i - b.i);
+}
+
+// Lenders that deliver a programme, those in the person's parish first.
+export function lendersFor(rules, programmeId, parish) {
+  return rules.lenders
+    .filter((l) => (l.programmes || []).includes(programmeId))
+    .map((l) => ({ ...l, local: (l.parishes || []).includes(parish) || (l.parishes || []).includes('islandwide') }))
+    .sort((a, b) => Number(b.local) - Number(a.local) || a.name.localeCompare(b.name));
+}
+
+// The documents the matched programmes ask for, split into held and still needed.
+export function documentChecklist(rules, matches, held = []) {
+  const needed = new Set();
+  for (const m of matches) {
+    if (m.status === NO) continue;
+    for (const d of m.programme.documents || []) needed.add(d);
+  }
+  const have = [];
+  const missing = [];
+  for (const id of needed) {
+    const doc = rules.documents[id];
+    if (!doc) throw new Error(`Programme names unknown document ${id}`);
+    (held.includes(id) ? have : missing).push({ id, ...doc });
+  }
+  return { have, missing };
+}
+
+// Checks rules.json for the mistakes that would silently mis-match people.
+export function validateRules(rules) {
+  const problems = [];
+  const docIds = new Set(Object.keys(rules.documents || {}));
+  const progIds = new Set();
+  for (const p of rules.programmes || []) {
+    if (progIds.has(p.id)) problems.push(`duplicate programme id ${p.id}`);
+    progIds.add(p.id);
+    if (!p.source) problems.push(`programme ${p.id} has no source`);
+    for (const d of p.documents || []) if (!docIds.has(d)) problems.push(`programme ${p.id} names unknown document ${d}`);
+    for (const c of p.conditions || []) {
+      if (!['in', 'notIn', 'eq', 'gte', 'lte', 'has'].includes(c.op)) problems.push(`programme ${p.id} uses unknown operator ${c.op}`);
+      if (!c.why) problems.push(`programme ${p.id} condition on ${c.field} has no plain-language why`);
+    }
+  }
+  for (const l of rules.lenders || []) {
+    for (const id of l.programmes || []) if (!progIds.has(id)) problems.push(`lender ${l.name} names unknown programme ${id}`);
+  }
+  return problems;
+}
