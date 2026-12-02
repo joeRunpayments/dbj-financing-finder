@@ -167,3 +167,21 @@ b.pass { color: var(--ok); } b.fail { color: var(--accent); } b.unknown { color:
 .recorded { margin-top: 14px; padding: 12px 14px; border-left: 4px solid var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); border-radius: 0 10px 10px 0; }
 label.file { display: inline-block; font-weight: 600; padding: 12px 20px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); cursor: pointer; margin: 6px 0 12px; }
 #casefile { position: absolute; left: -9999px; }
+
+/* ---------- document photos ---------- */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+label.button.small { padding: 8px 16px; font-size: 15px; cursor: pointer; }
+.doc-uploads { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 12px; }
+.doc-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 600; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.thumbs figure { margin: 0; width: 96px; }
+.thumbs img, .pdf-thumb { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+.pdf-thumb { display: grid; place-items: center; font-weight: 700; color: var(--accent); background: var(--bg); }
+.thumbs figcaption { font-size: 13px; color: var(--muted); }
+.doc-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin-top: 10px; }
+.doc { border: 2px solid var(--line); border-radius: 12px; padding: 12px; }
+.doc.accepted { border-color: var(--ok); }
+.doc.rejected { border-color: var(--accent); }
+.doc h3 { margin-top: 10px; }
+.doc .doc-view img, .doc .doc-view .pdf-thumb { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; }
+.ok-line.small { font-size: 14px; }

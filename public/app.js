@@ -1,11 +1,12 @@
 import { match, lendersFor, documentChecklist, nearMisses, fingerprint, FIT, NO } from './engine.js';
-import { makeCase } from './case.js';
+import { makeCase, dataUrlBytes, MAX_ATTACHMENTS } from './case.js';
+import { fileToAttachment, attachmentUrl, sizeLabel } from './photos.js';
 import { h, appendTo, downloadJSON } from './dom.js';
 
 const app = document.getElementById('app');
 // step -1 is the welcome screen; steps 0..n-1 are questions; n is the results.
 // editing: the person came from the results to change one answer, so they go straight back.
-const state = { rules: null, step: -1, answers: {}, editing: false };
+const state = { rules: null, step: -1, answers: {}, editing: false, attachments: [], photoError: '', busy: false, lastCaseCode: null };
 
 // Appends to the page, skipping the null, undefined and false left by optional parts.
 const add = (...nodes) => appendTo(app, ...nodes);
@@ -24,12 +25,13 @@ function advance() {
   goTo(state.editing ? results() : state.step + 1);
 }
 
-function render() {
+function render(keepScroll = false) {
+  const y = window.scrollY;
   app.replaceChildren();
   if (state.step < 0) renderWelcome();
   else if (state.step < results()) renderQuestion(state.rules.questions[state.step]);
   else renderResults();
-  window.scrollTo({ top: 0 });
+  window.scrollTo({ top: keepScroll ? y : 0 });
 }
 
 function renderWelcome() {
@@ -232,23 +234,89 @@ function renderResults() {
 
   const text = shareText(good, docs);
   add(h('div', { class: 'nav noprint' },
-    h('button', { class: 'secondary', onclick: () => { state.answers = {}; goTo(-1); } }, 'Start again'),
+    h('button', { class: 'secondary', onclick: () => { state.answers = {}; state.lastCaseCode = null; clearAttachments(); goTo(-1); } }, 'Start again'),
     h('span', {},
       h('a', { class: 'button secondary', href: `https://wa.me/?text=${encodeURIComponent(text)}`, target: '_blank', rel: 'noopener' }, 'Send to WhatsApp'),
       ' ',
       h('button', { class: 'primary', onclick: () => window.print() }, 'Print or save'))),
-    h('article', { class: 'card noprint' },
-      h('h3', {}, 'Ready to apply?'),
-      h('p', { class: 'muted' }, 'Save your answers as a case file for the loan officer, so they start from what you told us. It holds no name or ID, just your answers and a case code.'),
-      h('button', { class: 'secondary', onclick: exportCase }, 'Save for the lender'),
-      state.lastCaseCode && h('p', { class: 'saved' }, `Saved as case ${state.lastCaseCode}. Give this file to your loan officer.`)));
+    applyCard(good.length ? [...docs.have, ...docs.missing] : []));
+}
+
+// "Ready to apply?": add photos of documents, then save the case for the lender.
+function applyCard(docList) {
+  const total = state.attachments.reduce((n, a) => n + a.bytes, 0);
+  const forDoc = (id) => state.attachments.filter((a) => a.docId === id);
+  return h('article', { class: 'card noprint apply' },
+    h('h3', {}, 'Ready to apply?'),
+    h('p', { class: 'muted' }, 'Save your answers as a case file for the loan officer, so they start from what you told us. It holds no name or ID number, just your answers, a case code and any photos you add.'),
+    docList.length > 0 && [
+      h('p', {}, h('strong', {}, 'Add photos of your documents'), ' (optional). Take a clear photo of each page, or choose a PDF. They stay on this phone until you save the file and hand it over; nothing is uploaded.'),
+      h('ul', { class: 'doc-uploads' }, docList.map((d) => h('li', {},
+        h('div', { class: 'doc-line' },
+          h('span', {}, d.name),
+          h('label', { class: 'button secondary small' }, forDoc(d.id).length ? 'Add another' : 'Add a photo',
+            h('input', { type: 'file', accept: 'image/*,application/pdf', multiple: true, class: 'visually-hidden', 'aria-label': `Add a photo of your ${d.name}`, onchange: (e) => addFiles(e.target, d.id) }))),
+        forDoc(d.id).length > 0 && h('div', { class: 'thumbs' }, forDoc(d.id).map((a) => h('figure', {},
+          a.type === 'application/pdf'
+            ? h('div', { class: 'pdf-thumb' }, 'PDF')
+            : h('img', { src: thumbUrl(a), alt: `Photo of your ${d.name}` }),
+          h('figcaption', {}, sizeLabel(a.bytes), ' ', h('button', { class: 'link', 'aria-label': `Remove this photo of your ${d.name}`, onclick: () => removeAttachment(a.id) }, 'Remove')))))))),
+      state.photoError && h('p', { class: 'notice' }, state.photoError),
+      state.busy && h('p', { class: 'muted' }, 'Preparing your photo…'),
+      state.attachments.length > 0 && h('p', { class: 'muted' }, `${state.attachments.length} ${state.attachments.length === 1 ? 'document' : 'documents'} added, ${sizeLabel(total)} in all.`),
+    ],
+    h('button', { class: 'secondary', disabled: state.busy, onclick: exportCase }, 'Save for the lender'),
+    state.lastCaseCode && h('p', { class: 'saved' }, `Saved as case ${state.lastCaseCode}. Give this file to your loan officer.`));
+}
+
+const thumbs = new Map(); // attachment id -> object URL
+function thumbUrl(a) {
+  if (!thumbs.has(a.id)) thumbs.set(a.id, attachmentUrl(a, dataUrlBytes));
+  return thumbs.get(a.id);
+}
+
+async function addFiles(input, docId) {
+  const files = [...input.files];
+  input.value = '';
+  state.photoError = '';
+  state.busy = true;
+  render(true);
+  try {
+    for (const file of files) {
+      if (state.attachments.length >= MAX_ATTACHMENTS) throw new Error(`You can add up to ${MAX_ATTACHMENTS} documents.`);
+      state.attachments.push(await fileToAttachment(file, docId));
+    }
+    // A photo of a document means you have it: tick it in your answers too.
+    const held = new Set(state.answers.documents || []);
+    if (state.rules.questions.find((q) => q.id === 'documents')?.options.some((o) => o.value === docId)) held.add(docId);
+    state.answers.documents = [...held];
+  } catch (err) {
+    state.photoError = err.message;
+  }
+  state.busy = false;
+  state.lastCaseCode = null;
+  render(true);
+}
+
+function removeAttachment(id) {
+  state.attachments = state.attachments.filter((a) => a.id !== id);
+  URL.revokeObjectURL(thumbs.get(id));
+  thumbs.delete(id);
+  state.lastCaseCode = null;
+  render(true);
+}
+
+function clearAttachments() {
+  for (const url of thumbs.values()) URL.revokeObjectURL(url);
+  thumbs.clear();
+  state.attachments = [];
 }
 
 function exportCase() {
-  const data = makeCase({ rules: state.rules, rulesFingerprint: state.rulesFingerprint, answers: state.answers });
+  const data = makeCase({ rules: state.rules, rulesFingerprint: state.rulesFingerprint, answers: state.answers, attachments: state.attachments });
   downloadJSON(`${data.caseCode}.json`, data);
   state.lastCaseCode = data.caseCode;
-  render();
+  render(true);
 }
 
 async function start() {

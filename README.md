@@ -51,9 +51,25 @@ the first slice of [`docs/underwriting-and-vetting.md`](docs/underwriting-and-ve
    the message. A record is never edited; a change is a new record that names
    the one it corrects.
 
-Everything runs in the browser and nothing is uploaded. Not built yet:
-document photos, a shared case link or QR code, and any storage or lender
-inbox (the design note covers them).
+## Document photos
+
+1. On their results, the applicant can add a photo or PDF for each document
+   the matching programmes ask for. Photos are shrunk on the phone (about
+   1600 pixels, JPEG) so a case stays small enough for WhatsApp, and the
+   original file name is not kept. Adding a photo ticks that document as held.
+2. Photos travel inside the case file. Nothing is uploaded.
+3. Only JPEG, PNG and PDF are accepted, up to 4 MB each, and the officer
+   screen checks each file's first bytes match its type, so a disguised file
+   is refused before anything is shown.
+4. Each photo carries a fingerprint. The officer screen recomputes it and
+   warns if a photo changed after it was added.
+5. The officer marks each document Seen, Accepted or Rejected (with why).
+   "Not yet" pre-fills with rejected and missing documents. The decision
+   record keeps each document's fingerprint and review, never the photo.
+
+Everything runs in the browser and nothing is uploaded. Not built yet: a
+shared case link or QR code, progress tracking for the applicant, and any
+storage or lender inbox (the design note covers them).
 
 ## How it decides
 

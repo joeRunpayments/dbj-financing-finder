@@ -26,7 +26,7 @@ export function newCaseCode(random = (n) => globalThis.crypto.getRandomValues(ne
   return 'FF-' + [...random(6)].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
 }
 
-export function makeCase({ rules, rulesFingerprint, answers, now = new Date(), code = newCaseCode() }) {
+export function makeCase({ rules, rulesFingerprint, answers, attachments = [], now = new Date(), code = newCaseCode() }) {
   return {
     kind: 'financing-finder-case',
     version: 1,
@@ -34,15 +34,101 @@ export function makeCase({ rules, rulesFingerprint, answers, now = new Date(), c
     createdAt: now.toISOString(),
     rulesVersion: { asOf: rules.asOf, fingerprint: rulesFingerprint },
     answers: structuredClone(answers),
+    attachments: attachments.map(({ id, docId, type, bytes, fingerprint, addedAt, dataUrl }) => ({ id, docId, type, bytes, fingerprint, addedAt, dataUrl })),
   };
 }
 
-export function readCase(data) {
+// A case file comes from outside the lender, so it is checked before anything
+// in it is shown. Pass rules to check each attachment names a known document.
+export function readCase(data, rules = null) {
   if (!data || data.kind !== 'financing-finder-case' || data.version !== 1) {
     throw new Error('This file is not a Financing Finder case.');
   }
   if (!data.caseCode || !data.answers || !data.rulesVersion) throw new Error('This case file is incomplete.');
-  return data;
+  const attachments = data.attachments || [];
+  if (!Array.isArray(attachments)) throw new Error('This case file has a broken document list.');
+  attachments.forEach((a, i) => {
+    const problem = attachmentProblem(a, rules);
+    if (problem) throw new Error(`Document ${i + 1} in this case cannot be opened: ${problem}`);
+  });
+  return { ...data, attachments };
+}
+
+// ---------- document photos ----------
+//
+// Photos and PDFs travel inside the case file, so nothing is uploaded. Only
+// JPEG, PNG and PDF are allowed, and the file's first bytes must match its
+// declared type, so a disguised file (an SVG or HTML page, say) is refused.
+
+export const ATTACHMENT_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];
+export const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
+export const MAX_ATTACHMENTS = 20;
+export const REJECT_REASONS = ['Blurred or hard to read', 'Cut off', 'Expired', 'Wrong document', 'Name or details do not match', 'Other'];
+
+const MAGIC = {
+  'image/jpeg': [0xff, 0xd8, 0xff],
+  'image/png': [0x89, 0x50, 0x4e, 0x47],
+  'application/pdf': [0x25, 0x50, 0x44, 0x46], // %PDF
+};
+
+export function dataUrlBytes(dataUrl) {
+  const comma = dataUrl.indexOf(',');
+  const bin = atob(dataUrl.slice(comma + 1));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+export async function bytesFingerprint(bytes) {
+  const hash = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+}
+
+// Why an attachment cannot be accepted, or null if it is fine.
+export function attachmentProblem(a, rules = null) {
+  if (!a || typeof a !== 'object') return 'it is not a document';
+  if (!ATTACHMENT_TYPES.includes(a.type)) return 'only JPEG, PNG and PDF files are accepted';
+  if (rules && !rules.documents[a.docId]) return `it is filed under an unknown document "${a.docId}"`;
+  const prefix = `data:${a.type};base64,`;
+  if (typeof a.dataUrl !== 'string' || !a.dataUrl.startsWith(prefix)) return 'its contents are missing or malformed';
+  let bytes;
+  try { bytes = dataUrlBytes(a.dataUrl); } catch { return 'its contents are not readable'; }
+  if (bytes.length > MAX_ATTACHMENT_BYTES) return 'it is larger than 4 MB';
+  const magic = MAGIC[a.type];
+  if (!magic.every((b, i) => bytes[i] === b)) return 'its contents do not match its file type';
+  return null;
+}
+
+export async function makeAttachment({ docId, type, dataUrl, now = new Date(), id = newCaseCode().replace('FF-', 'DOC-') }) {
+  const a = { id, docId, type, dataUrl, addedAt: now.toISOString() };
+  const problem = attachmentProblem(a);
+  if (problem) throw new Error(`This file cannot be added: ${problem}.`);
+  const bytes = dataUrlBytes(dataUrl);
+  return { ...a, bytes: bytes.length, fingerprint: await bytesFingerprint(bytes) };
+}
+
+// Recomputes each attachment's fingerprint; true where it still matches.
+export async function checkAttachments(attachments) {
+  const out = {};
+  for (const a of attachments) out[a.id] = (await bytesFingerprint(dataUrlBytes(a.dataUrl))) === a.fingerprint;
+  return out;
+}
+
+// What the officer can ask for in a "not yet": rejected documents first, then missing ones.
+export function documentsStillNeeded(rules, programme, attachments, reviews) {
+  const needs = [];
+  const byDoc = {};
+  for (const a of attachments) (byDoc[a.docId] ||= []).push(a);
+  for (const docId of programme.documents || []) {
+    const name = rules.documents[docId]?.name || docId;
+    const list = byDoc[docId] || [];
+    if (!list.length) { needs.push(name); continue; }
+    const states = list.map((a) => reviews[a.id] || { state: 'seen' });
+    if (states.every((r) => r.state === 'rejected')) {
+      needs.push(`a new ${name} (${states.map((r) => (r.reason || 'rejected').toLowerCase()).join('; ')})`);
+    }
+  }
+  return needs;
 }
 
 // The plain label for an answer, as the applicant saw it.
@@ -124,7 +210,7 @@ export function draftMessage({ rules, programme, outcome, rows, facts, amount, n
     return [
       `Thank you for applying for ${name}. We are nearly there.`,
       `We still need: ${needs || '(the officer will say what)'}.`,
-      'Bring it to the branch or send it to your loan officer, and your application stays open.',
+      'Bring what is listed to the branch or send it to your loan officer, and your application stays open.',
     ].join('\n');
   }
   // decline
@@ -148,7 +234,7 @@ export function draftMessage({ rules, programme, outcome, rows, facts, amount, n
 
 // The record of one decision. Written once and never edited: a correction is a
 // new record whose "corrects" names the old one.
-export function buildDecision({ caseData, rulesVersion, programme, facts, rows, outcome, officer, lender, amount, needs, message, now = new Date(), recordId = newCaseCode().replace('FF-', 'DR-'), corrects = null }) {
+export function buildDecision({ caseData, rulesVersion, programme, facts, rows, outcome, officer, lender, amount, needs, message, reviews = {}, now = new Date(), recordId = newCaseCode().replace('FF-', 'DR-'), corrects = null }) {
   if (!['approve', 'decline', 'notyet'].includes(outcome)) throw new Error(`Unknown outcome ${outcome}`);
   if (outcome === 'approve' && approvalBlockers(rows).length) throw new Error('Approval is blocked: ' + approvalBlockers(rows).join('; '));
   if (!officer || !lender) throw new Error('A decision names the officer and the lender.');
@@ -169,6 +255,8 @@ export function buildDecision({ caseData, rulesVersion, programme, facts, rows, 
     caseRulesVersion: caseData.rulesVersion,
     facts: Object.entries(facts).map(([field, f]) => ({ field, said: f.said, status: f.status, verified: f.status === VERIFIED ? f.verified : null, document: f.document || null })),
     conditions: rows.map((r) => ({ field: r.field, rule: r.why, said: r.saidResult, verified: r.verifiedResult, basis: r.basis, final: r.final, override: r.override })),
+    // Fingerprints only: the record never carries the photos themselves.
+    documents: (caseData.attachments || []).map((a) => ({ id: a.id, docId: a.docId, type: a.type, fingerprint: a.fingerprint, state: reviews[a.id]?.state || 'seen', reason: reviews[a.id]?.reason || null })),
     messageToApplicant: message,
   };
 }

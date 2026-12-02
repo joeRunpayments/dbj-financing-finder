@@ -1,9 +1,10 @@
 import { match, fingerprint, FIT, MAYBE, NO } from './engine.js';
 import {
   makeCase, readCase, initialFacts, conditionRows, approvalBlockers, draftMessage, buildDecision,
-  answerLabel, verifiedAnswers, SAID, SEEN, VERIFIED, OVERRIDE_REASONS,
+  answerLabel, verifiedAnswers, checkAttachments, makeAttachment, documentsStillNeeded, dataUrlBytes, REJECT_REASONS, SAID, SEEN, VERIFIED, OVERRIDE_REASONS,
 } from './case.js';
 import { h, appendTo, downloadJSON } from './dom.js';
+import { attachmentUrl, sizeLabel } from './photos.js';
 
 const root = document.getElementById('officer');
 const state = {
@@ -22,6 +23,8 @@ const state = {
   message: '',
   messageEdited: false,
   records: [], // decisions recorded this session, newest last
+  reviews: {}, // attachment id -> { state: seen | accepted | rejected, reason }
+  integrity: {}, // attachment id -> true when its fingerprint still matches
   error: '',
 };
 
@@ -34,8 +37,11 @@ const resultClass = (r) => (r === true ? 'pass' : r === false ? 'fail' : 'unknow
 const STATUS_LABEL = { [SAID]: 'Said', [SEEN]: 'Seen', [VERIFIED]: 'Verified' };
 const OUTCOME_LABEL = { approve: "Approved", notyet: "Not yet", decline: "Declined" };
 
-function loadCase(data) {
-  state.caseData = readCase(data);
+async function loadCase(data) {
+  state.caseData = readCase(data, state.rules);
+  clearThumbs();
+  state.reviews = {};
+  state.integrity = await checkAttachments(state.caseData.attachments);
   state.facts = initialFacts(state.rules, state.caseData.answers);
   const best = match(state.rules, state.caseData.answers).find((m) => m.status !== NO);
   state.programmeId = (best || { programme: state.rules.programmes[0] }).programme.id;
@@ -48,7 +54,7 @@ function render() {
   if (state.error) appendTo(root, h('p', { class: 'notice' }, state.error));
   if (!state.caseData) return renderLoader();
   const rows = conditionRows(programme(), state.facts, state.overrides);
-  appendTo(root, caseHeader(), factsSection(), rulesSection(rows), decisionSection(rows));
+  appendTo(root, caseHeader(), factsSection(), documentsSection(), rulesSection(rows), decisionSection(rows));
 }
 
 // ---------- loading ----------
@@ -59,7 +65,7 @@ function renderLoader() {
     onchange: async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      try { loadCase(JSON.parse(await file.text())); }
+      try { await loadCase(JSON.parse(await file.text())); }
       catch (err) { state.error = err.message || 'That file could not be read.'; render(); }
     },
   });
@@ -69,7 +75,28 @@ function renderLoader() {
       h('p', {}, 'The applicant saves a case file from their readiness pack ("Save for the lender"). Open it here to check their answers against documents and decide.'),
       h('label', { class: 'file', for: 'casefile' }, 'Choose case file'), input,
       h('p', { class: 'muted' }, 'No file to hand?'),
-      h('button', { class: 'secondary', onclick: () => loadCase(makeCase({ rules: state.rules, rulesFingerprint: state.rulesVersion.fingerprint, answers: SAMPLE })) }, 'Open a sample case (a baker who needs an oven)')));
+      h('button', { class: 'secondary', onclick: openSample }, 'Open a sample case (a baker who needs an oven)')));
+}
+
+// The sample carries two drawn stand-in documents, clearly marked as samples.
+async function sampleDoc(docId, title, lines) {
+  const c = document.createElement('canvas');
+  c.width = 900; c.height = 600;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fbf8f1'; g.fillRect(0, 0, 900, 600);
+  g.strokeStyle = '#8a1c1c'; g.lineWidth = 6; g.strokeRect(20, 20, 860, 560);
+  g.fillStyle = '#1d1b18'; g.font = 'bold 44px Georgia'; g.fillText(title, 60, 110);
+  g.font = '28px system-ui'; lines.forEach((l, i) => g.fillText(l, 60, 190 + i * 50));
+  g.fillStyle = '#8a1c1c'; g.font = 'bold 30px system-ui'; g.fillText('SAMPLE — NOT A REAL DOCUMENT', 60, 540);
+  return makeAttachment({ docId, type: 'image/jpeg', dataUrl: c.toDataURL('image/jpeg', 0.8) });
+}
+
+async function openSample() {
+  const attachments = [
+    await sampleDoc('trn', 'Taxpayer Registration Number', ['Name: Sample Baker', 'TRN: 000-000-000', 'Issued by TAJ']),
+    await sampleDoc('tcc', 'Tax Compliance Certificate', ['Business: Sample Bakery', 'Valid until: 1 January 2026', 'Issued by TAJ']),
+  ];
+  await loadCase(makeCase({ rules: state.rules, rulesFingerprint: state.rulesVersion.fingerprint, answers: SAMPLE, attachments }));
 }
 
 // ---------- header ----------
@@ -132,8 +159,58 @@ function factsSection() {
             h('select', { class: `status ${f.status}`, 'aria-label': `Status for ${q.text}`, onchange: (e) => { f.status = e.target.value; state.messageEdited = false; render(); } },
               [SAID, SEEN, VERIFIED].map((s) => h('option', { value: s, selected: f.status === s }, STATUS_LABEL[s])))),
           h('span', {}, valueControl(q, f), differs && h('small', { class: 'differs-note' }, 'Differs from what was said')),
-          h('span', {}, h('input', { type: 'text', value: f.document, disabled: f.status === SAID, placeholder: f.status === SAID ? '—' : 'e.g. COJ certificate', 'aria-label': `Document for ${q.text}`, oninput: (e) => { f.document = e.target.value; } })));
+          h('span', {}, h('input', { type: 'text', value: f.document, disabled: f.status === SAID, placeholder: f.status === SAID ? '—' : 'e.g. COJ certificate', list: 'accepted-docs', 'aria-label': `Document for ${q.text}`, oninput: (e) => { f.document = e.target.value; } })));
       })));
+}
+
+// ---------- documents ----------
+
+const thumbs = new Map();
+function docUrl(a) {
+  if (!thumbs.has(a.id)) thumbs.set(a.id, attachmentUrl(a, dataUrlBytes));
+  return thumbs.get(a.id);
+}
+function clearThumbs() {
+  for (const url of thumbs.values()) URL.revokeObjectURL(url);
+  thumbs.clear();
+}
+
+function documentsSection() {
+  const atts = state.caseData.attachments;
+  const docName = (id) => state.rules.documents[id]?.name || id;
+  const asked = programme().documents || [];
+  const missing = asked.filter((id) => !atts.some((a) => a.docId === id));
+  const accepted = [...new Set(atts.filter((a) => state.reviews[a.id]?.state === 'accepted').map((a) => docName(a.docId)))];
+  return h('section', { class: 'card' },
+    h('h2', {}, 'Documents'),
+    h('p', { class: 'muted' }, atts.length
+      ? 'Photos the applicant added to the case. Open each one, then accept it or say why not. Accepted documents appear as suggestions under "Checked against" above.'
+      : 'The applicant added no photos to this case. Ask for the documents below at the branch.'),
+    h('datalist', { id: 'accepted-docs' }, accepted.map((n) => h('option', { value: n }))),
+    atts.length > 0 && h('div', { class: 'doc-grid' }, atts.map((a) => {
+      const review = state.reviews[a.id] || { state: 'seen', reason: '' };
+      const intact = state.integrity[a.id];
+      return h('article', { class: `doc ${review.state}` },
+        h('a', { href: docUrl(a), target: '_blank', rel: 'noopener', class: 'doc-view', 'aria-label': `Open ${docName(a.docId)}` },
+          a.type === 'application/pdf' ? h('div', { class: 'pdf-thumb' }, 'PDF · open') : h('img', { src: docUrl(a), alt: docName(a.docId) })),
+        h('h3', {}, docName(a.docId)),
+        h('p', { class: 'source' }, `${sizeLabel(a.bytes)} · added ${new Date(a.addedAt).toLocaleString()} · fingerprint ${a.fingerprint}`),
+        intact
+          ? h('p', { class: 'ok-line small' }, 'Unchanged since the applicant added it')
+          : h('p', { class: 'notice' }, 'This file has changed since it was added. Do not rely on it; ask for it again.'),
+        h('label', { class: 'block' }, 'Your review',
+          h('select', { 'aria-label': `Review of ${docName(a.docId)}`, onchange: (e) => {
+            const next = e.target.value;
+            state.reviews[a.id] = { state: next, reason: next === 'rejected' ? REJECT_REASONS[0] : '' };
+            state.messageEdited = false;
+            render();
+          } },
+          [['seen', 'Seen, not yet checked'], ['accepted', 'Accepted'], ['rejected', 'Rejected']].map(([v, l]) => h('option', { value: v, selected: review.state === v }, l)))),
+        review.state === 'rejected' && h('label', { class: 'block' }, 'Why',
+          h('select', { onchange: (e) => { state.reviews[a.id] = { state: 'rejected', reason: e.target.value }; state.messageEdited = false; render(); } },
+            REJECT_REASONS.map((r) => h('option', { value: r, selected: review.reason === r }, r)))));
+    })),
+    missing.length > 0 && h('p', {}, h('strong', {}, `Not provided for ${programme().name}: `), missing.map(docName).join(', ')));
 }
 
 // ---------- rules ----------
@@ -197,7 +274,12 @@ function decisionSection(rows) {
   }
   const outcomeButton = (value, label, disabled = false) => h('button', {
     class: `option outcome ${state.outcome === value ? 'on' : ''}`, 'aria-pressed': String(state.outcome === value), disabled,
-    onclick: () => { state.outcome = value; state.messageEdited = false; render(); },
+    onclick: () => {
+      state.outcome = value;
+      if (value === 'notyet' && !state.needs.trim()) state.needs = documentsStillNeeded(state.rules, programme(), state.caseData.attachments, state.reviews).join(', ');
+      state.messageEdited = false;
+      render();
+    },
   }, label);
 
   const last = state.records[state.records.length - 1];
@@ -234,7 +316,7 @@ function record(rows) {
     const rec = buildDecision({
       caseData: state.caseData, rulesVersion: state.rulesVersion, programme: programme(), facts: state.facts, rows,
       outcome: state.outcome, officer: state.officer.trim(), lender: state.lender.trim(), amount: state.amount, needs: state.needs.trim(),
-      message: state.message, corrects: last ? last.recordId : null,
+      message: state.message, corrects: last ? last.recordId : null, reviews: state.reviews,
     });
     if (rec.outcome === 'approve' && !rec.amount) throw new Error('Enter the approved amount.');
     downloadJSON(`${rec.caseCode}-${rec.recordId}.json`, rec);
