@@ -25,6 +25,9 @@ echo "Building the helper package…"
 rm -rf dist/helper && mkdir -p dist/helper/server dist/helper/public
 cp server/core.mjs server/lambda.mjs server/package.json server/package-lock.json dist/helper/server/
 cp public/assist.js public/engine.js public/rules.json dist/helper/public/
+# The shared modules are ES modules; without this, Lambda's Node loads them as
+# CommonJS and the function fails to start ("Named export ... not found").
+printf '{"type":"module"}\n' > dist/helper/package.json
 (cd dist/helper/server && npm ci --omit=dev --silent)
 rm -f dist/helper.zip
 (cd dist/helper && zip -qr ../helper.zip .)
