@@ -54,6 +54,22 @@ export function evaluate(programme, answers) {
 
 const ORDER = { [FIT]: 0, [MAYBE]: 1, [NO]: 2 };
 
+// Whether a programme takes applications on a given day. A programme with
+// "opensOn" (YYYY-MM-DD) is closed before that date and open from it, so a
+// window that reopens needs no one to change the rules on the day.
+export function isOpen(programme, now = new Date()) {
+  if (!programme.opensOn) return true;
+  // The date in Jamaica, not UTC: otherwise a window opens at 7 pm the evening before.
+  const today = now.toLocaleDateString('en-CA', { timeZone: 'America/Jamaica' });
+  return today >= programme.opensOn;
+}
+
+export function opensOnLabel(programme) {
+  const [y, m, d] = programme.opensOn.split('-').map(Number);
+  const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
+  return `${d} ${month} ${y}`;
+}
+
 // Every programme with its result, best matches first, data order kept within a status.
 export function match(rules, answers) {
   return rules.programmes
@@ -104,6 +120,7 @@ export function validateRules(rules) {
     if (progIds.has(p.id)) problems.push(`duplicate programme id ${p.id}`);
     progIds.add(p.id);
     if (!p.source) problems.push(`programme ${p.id} has no source`);
+    if (p.opensOn !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(p.opensOn)) problems.push(`programme ${p.id} has an opensOn that is not YYYY-MM-DD`);
     for (const d of p.documents || []) if (!docIds.has(d)) problems.push(`programme ${p.id} names unknown document ${d}`);
     for (const c of p.conditions || []) {
       if (!['in', 'notIn', 'eq', 'gte', 'lte', 'has'].includes(c.op)) problems.push(`programme ${p.id} uses unknown operator ${c.op}`);

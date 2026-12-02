@@ -1,5 +1,5 @@
-import { match, lendersFor, documentChecklist, nearMisses, fingerprint, FIT, NO } from './engine.js';
-import { makeCase, dataUrlBytes, MAX_ATTACHMENTS } from './case.js';
+import { match, lendersFor, documentChecklist, nearMisses, fingerprint, isOpen, opensOnLabel, FIT, NO } from './engine.js';
+import { makeCase, newCaseCode, dataUrlBytes, MAX_ATTACHMENTS } from './case.js';
 import { fileToAttachment, attachmentUrl, sizeLabel } from './photos.js';
 import * as store from './store.js';
 import * as speech from './speech.js';
@@ -8,7 +8,7 @@ import { h, appendTo, downloadJSON } from './dom.js';
 const app = document.getElementById('app');
 // step -1 is the welcome screen; steps 0..n-1 are questions; n is the results.
 // editing: the person came from the results to change one answer, so they go straight back.
-const state = { rules: null, step: -1, answers: {}, editing: false, attachments: [], photoError: '', busy: false, lastCaseCode: null, resume: null, saveOk: false, cleared: false };
+const state = { rules: null, step: -1, answers: {}, editing: false, attachments: [], photoError: '', busy: false, lastCaseCode: null, sentSignature: null, sendNote: '', resume: null, saveOk: false, cleared: false };
 
 // Appends to the page, skipping the null, undefined and false left by optional parts.
 const add = (...nodes) => appendTo(app, ...nodes);
@@ -127,7 +127,7 @@ function renderWelcome() {
       h('div', { class: 'nav' },
         h('button', { class: 'secondary', onclick: clearPhone }, 'Start fresh'),
         h('button', { class: 'primary', onclick: () => {
-          Object.assign(state, { answers: r.answers, attachments: r.attachments, lastCaseCode: r.lastCaseCode, resume: null });
+          Object.assign(state, { answers: r.answers, attachments: r.attachments, lastCaseCode: r.lastCaseCode, sentSignature: r.sentSignature, resume: null });
           goTo(r.step);
         } }, 'Carry on')),
     );
@@ -212,10 +212,13 @@ function programmeCard(m) {
   const p = m.programme;
   const lenders = lendersFor(state.rules, p.id);
   return h('article', { class: 'card' },
-    h('span', { class: `tag ${m.status}` }, m.status === FIT ? 'Fits what you told us' : 'Might fit — worth asking'),
+    isOpen(p)
+      ? h('span', { class: `tag ${m.status}` }, m.status === FIT ? 'Fits what you told us' : 'Might fit — worth asking')
+      : h('span', { class: 'tag later' }, `Opens ${opensOnLabel(p)}`),
     h('h3', {}, p.plainName),
     h('p', { class: 'muted' }, p.name),
     p.notice && h('p', { class: 'notice' }, p.notice),
+    !isOpen(p) && h('p', { class: 'notice' }, `Applications open on ${opensOnLabel(p)}. It fits what you told us, so you can get your documents ready now.`),
     h('p', {}, p.what),
     h('ul', { class: 'reasons' },
       m.met.map((c) => h('li', { class: 'ok' }, c.why)),
@@ -246,13 +249,42 @@ function nearMissCard(m) {
 }
 
 function resourcesCard() {
-  return h('article', { class: 'card' },
+  return h('article', { class: 'card', id: 'help' },
     h('h3', {}, 'More places to get help'),
     h('p', { class: 'muted' }, 'Whatever your results, these people can help you take the next step.'),
     h('ul', { class: 'resources' }, state.rules.resources.map((r) => h('li', {},
       h('strong', {}, r.name), h('br'), r.what,
       r.contact && [h('br'), r.contact],
       ' ', h('a', { href: r.url, target: '_blank', rel: 'noopener' }, 'Learn more')))));
+}
+
+// The first thing on the results: the one best next step, what to bring,
+// and links to the rest of the page.
+function nextStepCard(openGood, near, docs) {
+  const best = openGood.find((m) => m.status === FIT) || openGood[0];
+  const jump = (id, label) => h('a', { class: 'jump', href: `#${id}` }, label);
+  if (!best) {
+    return h('article', { class: 'card next-step' },
+      h('h3', {}, 'Your next step'),
+      h('p', {}, near.length
+        ? 'You are one answer away from some programmes. Check those first, then talk to someone who can help you get ready.'
+        : 'Talk to someone who can help you get ready: DBJ or the Jamaica Business Development Corporation (JBDC).'),
+      h('nav', { class: 'jumps', 'aria-label': 'On this page' }, near.length > 0 && jump('options', 'Close to a yes'), jump('help', 'Who can help')));
+  }
+  const p = best.programme;
+  const lenders = lendersFor(state.rules, p.id).map((l) => l.name);
+  const where = lenders.length
+    ? `Go to ${lenders.length > 1 ? lenders.slice(0, -1).join(', ') + ' or ' + lenders[lenders.length - 1] : lenders[0]} and ask for ${p.name}.`
+    : `${p.route} Ask for DBJ's ${p.name}.`;
+  return h('article', { class: 'card next-step' },
+    h('h3', {}, 'Your next step'),
+    h('p', { class: 'step-main' }, h('strong', {}, `${p.plainName}: `), where),
+    (docs.have.length > 0 || docs.missing.length > 0) && h('p', {},
+      docs.have.length ? `Bring the ${docs.have.length} ${docs.have.length === 1 ? 'document' : 'documents'} you have` : 'Bring what documents you have',
+      docs.missing.length ? `, and get ${docs.missing.length} more first if you can.` : '.'),
+    state.lastCaseCode && h('p', { class: 'muted' }, 'Your case code: ', h('strong', { class: 'code' }, state.lastCaseCode)),
+    h('nav', { class: 'jumps', 'aria-label': 'On this page' },
+      jump('options', 'All options'), jump('documents', 'Documents'), jump('apply', 'Send to my loan officer'), jump('help', 'More help')));
 }
 
 function safetyCard() {
@@ -287,6 +319,8 @@ function renderResults() {
   const { rules, answers } = state;
   const all = match(rules, answers);
   const good = all.filter((m) => m.status !== NO);
+  const openGood = good.filter((m) => isOpen(m.programme));
+  const later = good.filter((m) => !isOpen(m.programme));
   const near = nearMisses(all, rules.nearMissFields);
   const nearIds = new Set(near.map((m) => m.programme.id));
   const rest = all.filter((m) => m.status === NO && !nearIds.has(m.programme.id));
@@ -295,15 +329,16 @@ function renderResults() {
   add(
     h('div', { class: 'progress' }, h('span', { style: 'width:100%' })),
     h('p', { class: 'eyebrow' }, 'Your readiness pack'),
-    good.length
-      ? h('h2', {}, `Good news: ${good.length} ${good.length === 1 ? 'option' : 'options'} to explore`)
+    openGood.length
+      ? h('h2', {}, `Good news: ${openGood.length} ${openGood.length === 1 ? 'option' : 'options'} open to you`)
       : h('h2', {}, "Not yet — but here's your way in"),
-    h('p', { class: 'muted' }, good.length
-      ? 'Take this page to the lender. It shows what may fit, why, and what documents to bring.'
-      : "Nothing matched your answers exactly. That's common, and it is not the end of the road: below is what's close, and who can help."),
+    nextStepCard(openGood, near, docs),
+    h('p', { class: 'muted', id: 'options' }, openGood.length
+      ? 'Everything that may fit, why, and where to go.'
+      : "Nothing open matched your answers exactly. That's common, and it is not the end of the road: below is what's close, and who can help."),
   );
 
-  good.forEach((m) => add(programmeCard(m)));
+  [...openGood, ...later].forEach((m) => add(programmeCard(m)));
 
   if (near.length) {
     add(
@@ -314,7 +349,7 @@ function renderResults() {
   }
 
   if (good.length) {
-    add(h('article', { class: 'card' },
+    add(h('article', { class: 'card', id: 'documents' },
       h('h3', {}, 'Your documents'),
       docs.have.length > 0 && h('ul', { class: 'reasons' }, docs.have.map((d) => h('li', { class: 'ok' }, `${d.name} — you have this`))),
       docs.missing.length > 0 && [
@@ -352,9 +387,10 @@ function renderResults() {
 function applyCard(docList) {
   const total = state.attachments.reduce((n, a) => n + a.bytes, 0);
   const forDoc = (id) => state.attachments.filter((a) => a.docId === id);
-  return h('article', { class: 'card noprint apply' },
-    h('h3', {}, 'Ready to apply?'),
-    h('p', { class: 'muted' }, 'Save your answers as a case file for the loan officer, so they start from what you told us. It holds no name or ID number, just your answers, a case code and any photos you add.'),
+  const changed = state.lastCaseCode && state.sentSignature && state.sentSignature !== signature();
+  return h('article', { class: 'card noprint apply', id: 'apply' },
+    h('h3', {}, 'Send to my loan officer'),
+    h('p', { class: 'muted' }, 'This sends one file with your answers, a case code and any photos you add, by WhatsApp, email or however your phone shares. Your loan officer opens it on their screen and starts from what you told us. It holds no name or ID number.'),
     docList.length > 0 && [
       h('p', {}, h('strong', {}, 'Add photos of your documents'), ' (optional). Take a clear photo of each page, or choose a PDF. They stay on this phone until you save the file and hand it over; nothing is uploaded.'),
       h('ul', { class: 'doc-uploads' }, docList.map((d) => h('li', {},
@@ -371,8 +407,12 @@ function applyCard(docList) {
       state.busy && h('p', { class: 'muted' }, 'Preparing your photo…'),
       state.attachments.length > 0 && h('p', { class: 'muted' }, `${state.attachments.length} ${state.attachments.length === 1 ? 'document' : 'documents'} added, ${sizeLabel(total)} in all.`),
     ],
-    h('button', { class: 'secondary', disabled: state.busy, onclick: exportCase }, 'Save for the lender'),
-    state.lastCaseCode && h('p', { class: 'saved' }, `Saved as case ${state.lastCaseCode}. Give this file to your loan officer.`));
+    h('div', { class: 'row' },
+      h('button', { class: 'primary', disabled: state.busy, onclick: () => sendCase(true) }, 'Send to my loan officer'),
+      ' ',
+      h('button', { class: 'secondary', disabled: state.busy, onclick: () => sendCase(false) }, 'Save a copy')),
+    state.sendNote && !changed && h('p', { class: 'saved', role: 'status' }, state.sendNote),
+    changed && h('p', { class: 'notice' }, `You changed something since case ${state.lastCaseCode} went out. Send it again so your loan officer has the latest.`));
 }
 
 const thumbs = new Map(); // attachment id -> object URL
@@ -400,7 +440,6 @@ async function addFiles(input, docId) {
     state.photoError = err.message;
   }
   state.busy = false;
-  state.lastCaseCode = null;
   render(true);
 }
 
@@ -408,7 +447,6 @@ function removeAttachment(id) {
   state.attachments = state.attachments.filter((a) => a.id !== id);
   URL.revokeObjectURL(thumbs.get(id));
   thumbs.delete(id);
-  state.lastCaseCode = null;
   render(true);
 }
 
@@ -418,10 +456,33 @@ function clearAttachments() {
   state.attachments = [];
 }
 
-function exportCase() {
-  const data = makeCase({ rules: state.rules, rulesFingerprint: state.rulesFingerprint, answers: state.answers, attachments: state.attachments });
-  downloadJSON(`${data.caseCode}.json`, data);
-  state.lastCaseCode = data.caseCode;
+// What the officer would see, to tell when a sent case is out of date.
+const signature = () => JSON.stringify({ a: state.answers, d: state.attachments.map((x) => x.fingerprint) });
+
+// One case code per application: sending again sends the same case, updated.
+async function sendCase(share) {
+  state.lastCaseCode ||= newCaseCode();
+  const code = state.lastCaseCode;
+  const data = makeCase({ rules: state.rules, rulesFingerprint: state.rulesFingerprint, answers: state.answers, attachments: state.attachments, code });
+  const json = JSON.stringify(data, null, 2);
+  const file = new File([json], `${code}.json`, { type: 'application/json' });
+  const officerUrl = new URL('officer.html', location.href).href;
+  if (share && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: `Financing Finder case ${code}`, text: `My Financing Finder case ${code}. Open it at ${officerUrl}` });
+      state.sendNote = `Sent as case ${code}. Your loan officer will see what you see here.`;
+    } catch (err) {
+      if (err?.name === 'AbortError') { render(true); return; } // they closed the share sheet
+      downloadJSON(`${code}.json`, data);
+      state.sendNote = `Your phone could not share it, so it was saved as ${code}.json. Send that file to your loan officer.`;
+    }
+  } else {
+    downloadJSON(`${code}.json`, data);
+    state.sendNote = share
+      ? `Saved as ${code}.json on this device. Send that file to your loan officer by WhatsApp or email.`
+      : `A copy was saved as ${code}.json.`;
+  }
+  state.sentSignature = signature();
   render(true);
 }
 

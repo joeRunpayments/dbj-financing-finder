@@ -46,3 +46,13 @@ test('an empty or foreign record resumes nothing', () => {
   assert.equal(restore({ v: 2, savedAt: daysAgo(1), answers: { need: 'equipment' } }, rules, now), null);
   assert.equal(restore(snapshot({ step: 0, answers: {}, attachments: [] }, now), rules, now), null);
 });
+
+test('the case code and what was sent come back, and a malformed code does not', () => {
+  const saved = snapshot({ step: 7, answers: { need: 'equipment' }, attachments: [], lastCaseCode: 'FF-ABC234', sentSignature: '{"a":1}' }, new Date(daysAgo(1)));
+  const back = restore(JSON.parse(JSON.stringify(saved)), rules, now);
+  assert.equal(back.lastCaseCode, 'FF-ABC234');
+  assert.equal(back.sentSignature, '{"a":1}');
+  const bad = restore({ ...saved, lastCaseCode: '<img onerror=x>' }, rules, now);
+  assert.equal(bad.lastCaseCode, null);
+  assert.equal(bad.sentSignature, null);
+});

@@ -334,3 +334,13 @@ button.secondary, a.button.secondary, label.button.secondary { background: var(-
   .grid3, .grid2 { gap: 8px; margin: 6px 0; }
   .about .foot { background: none; padding: 4px 0; }
 }
+
+/* ---------- next step, closed programmes, sending ---------- */
+.tag.later { background: var(--card2); color: var(--ink); border: 1px solid var(--line); }
+.card.next-step { border: 2px solid var(--accent); box-shadow: inset 0 6px 0 var(--sun), var(--shadow); }
+.next-step .step-main { font-size: 20px; }
+.next-step .code { font-family: ui-monospace, Menlo, monospace; letter-spacing: .04em; }
+.jumps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.jump { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 99px; border: 2px solid var(--line); background: var(--card); color: var(--accent); font-weight: 600; text-decoration: none; font-size: 15px; }
+.jump:hover { border-color: var(--accent); }
+#options, #documents, #apply, #help { scroll-margin-top: 16px; }

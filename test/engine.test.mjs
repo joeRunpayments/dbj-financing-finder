@@ -127,3 +127,15 @@ test('a different need or no hurricane damage is never offered as one step away'
   const near = nearMisses(match(rules, { ...baker, sector: 'retail' }), rules.nearMissFields);
   assert.deepEqual(near.map((m) => m.programme.id).sort(), ['agribiz', 'orbit', 'tool-loan']);
 });
+
+test('a programme with an opening date is closed before it and open from it', async () => {
+  const { isOpen, opensOnLabel } = await import('../public/engine.js');
+  const gemini = byId('gemini');
+  assert.equal(gemini.opensOn, '2027-01-01');
+  assert.equal(isOpen(gemini, new Date('2026-12-02T12:00:00Z')), false);
+  assert.equal(isOpen(gemini, new Date('2027-01-01T00:00:00Z')), false, '7 pm on 31 December in Kingston is still closed');
+  assert.equal(isOpen(gemini, new Date('2027-01-01T05:00:00Z')), true, 'midnight in Kingston opens it');
+  assert.equal(isOpen(byId('orbit'), new Date('2026-12-02T12:00:00Z')), true);
+  assert.equal(opensOnLabel(gemini), '1 January 2027');
+  assert.deepEqual(validateRules({ ...rules, programmes: [{ ...gemini, opensOn: 'soon' }] }).filter((p) => /opensOn/.test(p)).length, 1);
+});

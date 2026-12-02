@@ -1,4 +1,4 @@
-import { match, fingerprint, FIT, MAYBE, NO } from './engine.js';
+import { match, fingerprint, isOpen, opensOnLabel, FIT, MAYBE, NO } from './engine.js';
 import {
   makeCase, readCase, initialFacts, conditionRows, approvalBlockers, draftMessage, buildDecision,
   answerLabel, verifiedAnswers, checkAttachments, makeAttachment, documentsStillNeeded, dataUrlBytes, REJECT_REASONS, SAID, SEEN, VERIFIED, OVERRIDE_REASONS,
@@ -72,7 +72,7 @@ function renderLoader() {
   appendTo(root,
     h('div', { class: 'card' },
       h('h2', {}, 'Open a case'),
-      h('p', {}, 'The applicant saves a case file from their readiness pack ("Save for the lender"). Open it here to check their answers against documents and decide.'),
+      h('p', {}, 'The applicant sends a case file from their results ("Send to my loan officer"), usually by WhatsApp or email. Open it here to check their answers against documents and decide.'),
       h('label', { class: 'file', for: 'casefile' }, 'Choose case file'), input,
       h('p', { class: 'muted' }, 'No file to hand?'),
       h('button', { class: 'secondary', onclick: openSample }, 'Open a sample case (a baker who needs an oven)')));
@@ -116,7 +116,7 @@ function caseHeader() {
         h('label', {}, 'Programme to decide',
           h('select', { onchange: (e) => { state.programmeId = e.target.value; state.overrides = {}; state.editingOverride = null; state.messageEdited = false; render(); } },
             match(state.rules, verifiedAnswers(state.facts)).map((m) => h('option', { value: m.programme.id, selected: m.programme.id === state.programmeId },
-              `${m.programme.name} — ${m.status === FIT ? 'fits' : m.status === MAYBE ? 'might fit' : 'does not fit'}`)))))),
+              `${m.programme.name} — ${m.status === FIT ? 'fits' : m.status === MAYBE ? 'might fit' : 'does not fit'}${isOpen(m.programme) ? '' : ` (opens ${opensOnLabel(m.programme)})`}`)))))),
     !sameRules && h('p', { class: 'notice' },
       `This case was made under rules ${c.rulesVersion.fingerprint} (${c.rulesVersion.asOf}); you are checking it against ${state.rulesVersion.fingerprint} (${state.rulesVersion.asOf}). Results may differ from what the applicant saw.`));
 }

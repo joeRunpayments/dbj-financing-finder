@@ -665,7 +665,6 @@
       "name": "DBJ GEMINI+",
       "plainName": "Get loan-ready support and grants",
       "what": "Support from first idea to growth: help getting loan-ready, and for small businesses a loan with a partial guarantee and a grant of up to J$800,000.",
-      "notice": "Applications are closed now and reopen on 1 January 2027.",
       "amount": "Grant up to J$800,000 at the Small tier",
       "route": "Apply directly online at dbjgemini.com. Phone 1-876-929-5161.",
       "conditions": [
@@ -698,7 +697,8 @@
         "financials"
       ],
       "confirmed": true,
-      "source": "https://www.dbjgemini.com/"
+      "source": "https://www.dbjgemini.com/",
+      "opensOn": "2027-01-01"
     },
     {
       "id": "ignite",

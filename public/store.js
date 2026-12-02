@@ -33,6 +33,7 @@ export function snapshot(state, now = new Date()) {
     answers: state.answers,
     attachments: state.attachments,
     lastCaseCode: state.lastCaseCode || null,
+    sentSignature: state.sentSignature || null,
   };
 }
 
@@ -54,7 +55,8 @@ export function restore(saved, rules, now = new Date()) {
   if (!Object.keys(answers).length && !attachments.length) return null;
   const max = rules.questions.length;
   const step = Number.isInteger(saved.step) ? Math.min(Math.max(saved.step, 0), max) : 0;
-  return { savedAt: saved.savedAt, step, answers, attachments, lastCaseCode: saved.lastCaseCode || null };
+  const code = typeof saved.lastCaseCode === 'string' && /^FF-[A-Z2-9]{6}$/.test(saved.lastCaseCode) ? saved.lastCaseCode : null;
+  return { savedAt: saved.savedAt, step, answers, attachments, lastCaseCode: code, sentSignature: code && typeof saved.sentSignature === 'string' ? saved.sentSignature : null };
 }
 
 export function savedAgo(savedAt, now = new Date()) {

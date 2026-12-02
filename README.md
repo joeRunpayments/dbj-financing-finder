@@ -30,7 +30,8 @@ credit is touched.
 [`officer.html`](public/officer.html) ("For loan officers" in the footer) is
 the first slice of [`docs/underwriting-and-vetting.md`](docs/underwriting-and-vetting.md):
 
-1. The applicant taps **Save for the lender** on their results: a case file
+1. The applicant taps **Send to my loan officer** on their results (the
+   phone's share menu, or a download on a laptop): a case file
    with a random case code, their answers and the rules version (as-of date
    plus a fingerprint of `rules.json`). No name or ID.
 2. The officer opens it, or a sample case. Every fact starts as **Said**. The

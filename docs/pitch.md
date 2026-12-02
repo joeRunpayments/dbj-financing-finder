@@ -32,12 +32,17 @@ fits.**
 > "Seven plain questions, about two minutes. No name, no account, and most
 > have a 'not sure'."
 
-On the results, point at ORBIT:
+On the results, point at **Your next step**:
 
-> "She gets the equipment loan built for makers, and she sees *why*: each tick
-> is a rule she meets, with DBJ's own page as the source. Where to go, which
-> banks offer it, and which documents she has and still needs, with how to
-> get each one."
+> "The first thing she sees is what to do: go to one of these four banks and
+> ask for ORBIT, the equipment loan built for makers, and bring these
+> documents."
+
+Tap **All options**, point at the ORBIT card:
+
+> "And she sees *why*: each tick is a rule she meets, with DBJ's own page as
+> the source, and which documents she has and still needs, with how to get
+> each one."
 
 Scroll to **Your documents**, then **Stay safe from loan scams**:
 
@@ -57,9 +62,9 @@ distribution** using **Change** under *Check your answers*.
 
 Click **Open a sample case**.
 
-> "She saves her case and the photos of her documents, and hands it to her
-> bank. Here's the loan officer. Every answer starts as **said**. Approve is
-> locked."
+> "She taps 'Send to my loan officer', and her case and the photos of her
+> documents go to her bank by WhatsApp. Here's the loan officer. Every answer
+> starts as **said**. Approve is locked."
 
 Set every **Status** to **Verified**:
 
