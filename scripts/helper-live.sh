@@ -54,7 +54,7 @@ done
 grep -q 'Registered tunnel connection' dist/tunnel.log || { echo "The tunnel did not connect:"; tail -20 dist/tunnel.log; exit 1; }
 CODE=000
 for i in $(seq 1 30); do
-  CODE=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: https://joerunpayments.github.io' "$URL/suggest" || true)
+  CODE=$(curl -4 -s -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: https://joerunpayments.github.io' "$URL/suggest" || true)
   [ "$CODE" = 204 ] && break
   sleep 2
 done
