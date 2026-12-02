@@ -335,6 +335,7 @@ async function start() {
     state.rulesVersion = { asOf: state.rules.asOf, fingerprint: await fingerprint(text) };
     document.getElementById('asof').textContent = state.rules.asOf;
     document.getElementById('fp').textContent = state.rulesVersion.fingerprint;
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     render();
   } catch (err) {
     root.replaceChildren(h('p', {}, 'The rules could not load. Please refresh the page.'));

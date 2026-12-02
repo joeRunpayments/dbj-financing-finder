@@ -2,6 +2,7 @@ import { match, lendersFor, documentChecklist, nearMisses, fingerprint, FIT, NO 
 import { makeCase, dataUrlBytes, MAX_ATTACHMENTS } from './case.js';
 import { fileToAttachment, attachmentUrl, sizeLabel } from './photos.js';
 import * as store from './store.js';
+import * as speech from './speech.js';
 import { h, appendTo, downloadJSON } from './dom.js';
 
 const app = document.getElementById('app');
@@ -32,9 +33,52 @@ function render(keepScroll = false) {
   if (state.step < 0) renderWelcome();
   else if (state.step < results()) renderQuestion(state.rules.questions[state.step]);
   else renderResults();
+  if (!keepScroll) speech.stop();
+  app.prepend(...topBar());
   window.scrollTo({ top: keepScroll ? y : 0 });
   saveSoon();
   renderSaveNote();
+}
+
+// ---------- read aloud, and the no-signal note ----------
+
+function topBar() {
+  const bits = [];
+  if (!navigator.onLine) {
+    bits.push(h('p', { class: 'offline', role: 'status' }, 'No signal right now. The finder still works, and your answers are saved on this phone.'));
+  }
+  if (speech.canSpeak()) {
+    const label = speech.isSpeaking() ? 'Stop reading' : 'Read this to me';
+    bits.push(h('div', { class: 'readbar noprint' },
+      h('button', { class: 'secondary small', 'aria-pressed': String(speech.isSpeaking()), onclick: toggleRead }, label)));
+  }
+  return bits;
+}
+
+function toggleRead() {
+  if (speech.isSpeaking()) { speech.stop(); render(true); return; }
+  speech.speak(screenWords(), () => render(true));
+  render(true);
+}
+
+// What the current screen says, in reading order.
+function screenWords() {
+  if (state.step < 0) {
+    const w = state.rules.welcome;
+    return state.resume ? [app.querySelector('h2')?.textContent, app.querySelector('p')?.textContent] : [w.title, ...w.lines];
+  }
+  if (state.step < results()) {
+    const q = state.rules.questions[state.step];
+    return [q.text, q.help, ...q.options.map((o, i) => `Choice ${i + 1}: ${o.label}.${o.hint ? ' ' + o.hint + '.' : ''}`)];
+  }
+  const words = [];
+  for (const el of app.querySelectorAll(':scope > h2, :scope > p.muted, :scope > article.card')) {
+    if (el.matches('article')) {
+      if (el.querySelector('h3')?.textContent === 'Check your answers') continue;
+      for (const part of el.querySelectorAll('.tag, h3, .notice, :scope > p:not(.source):not(.muted), .reasons li, .resources strong')) words.push(part.textContent);
+    } else words.push(el.textContent);
+  }
+  return words;
 }
 
 // ---------- saved on this phone only (ruled 2026-12-02) ----------
@@ -379,6 +423,9 @@ async function start() {
     state.resume = store.restore(await store.load(), state.rules);
     // Saving needs IndexedDB. Where the phone blocks it, saving fails quietly and the page works as before.
     state.saveOk = typeof indexedDB !== 'undefined';
+    window.addEventListener('online', () => render(true));
+    window.addEventListener('offline', () => render(true));
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     render();
   } catch (err) {
     app.replaceChildren(h('p', {}, 'The programme list could not load. Please refresh the page.'));

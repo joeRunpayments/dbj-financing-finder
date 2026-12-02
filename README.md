@@ -51,6 +51,18 @@ the first slice of [`docs/underwriting-and-vetting.md`](docs/underwriting-and-ve
    the message. A record is never edited; a change is a new record that names
    the one it corrects.
 
+## Works with a weak signal, and reads aloud
+
+1. **No signal needed after the first visit.** A small service worker
+   (`public/sw.js`) keeps a copy of the app on the phone. It always tries
+   the network first, so people get the newest version when online, and
+   answers from the copy when the signal drops. The deploy stamps the copy's
+   name with the commit, so old copies are cleared. It caches only the app's
+   own files, never answers or photos. A note says when there is no signal.
+2. **"Read this to me"** on every screen reads the question and each choice,
+   or the results with their reasons, using the phone's own voice (Jamaican
+   English where the phone has it). Nothing is sent to a server.
+
 ## Stop and come back
 
 Answers and document photos are saved on the applicant's own phone as they
