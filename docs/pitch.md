@@ -14,7 +14,7 @@ Live: https://joerunpayments.github.io/dbj-financing-finder/
    airplane mode. Keep it in your pocket for the 2:15 beat.
 5. The stage sentence is the first example on the landing page, "A bakery
    after the hurricane, in Patois" (tested against the live helper: six of
-   seven answers in under five seconds):
+   seven answers, in 3 to 7 seconds: fill the wait with a line):
    *Mi run a likkle bakery inna Spanish Town, four years now. Hurricane
    Melissa mash up mi oven. Mi need a new one, bout three million dollars. We
    sell bout twelve million a year.*
