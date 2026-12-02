@@ -11,7 +11,8 @@ export const NO = 'no';
 
 const UNKNOWN = new Set([undefined, null, '', 'unsure']);
 
-function testCondition(cond, answers) {
+// One condition against the answers: true (met), false (failed) or null (not known).
+export function conditionResult(cond, answers) {
   const value = answers[cond.field];
   if (UNKNOWN.has(value)) return null;
   switch (cond.op) {
@@ -40,7 +41,7 @@ export function evaluate(programme, answers) {
   const failed = [];
   const unknown = [];
   for (const cond of programme.conditions || []) {
-    const result = testCondition(cond, answers);
+    const result = conditionResult(cond, answers);
     if (result === true) met.push(cond);
     else if (result === false) failed.push(cond);
     else unknown.push(cond);
@@ -113,4 +114,12 @@ export function validateRules(rules) {
     for (const id of l.programmes || []) if (!progIds.has(id)) problems.push(`lender ${l.name} names unknown programme ${id}`);
   }
   return problems;
+}
+
+// A short, stable fingerprint of the rules file's exact text (SHA-256, first
+// 12 hex characters), so a decision can name the rules it was made under.
+export async function fingerprint(text) {
+  const bytes = new TextEncoder().encode(text);
+  const hash = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
 }

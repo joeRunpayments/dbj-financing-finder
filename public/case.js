@@ -1,0 +1,173 @@
+// The case record that travels from applicant to loan officer, and the
+// decision record the officer writes. Pure functions: no page, no network.
+//
+// Every fact starts as "said" (self-reported). An officer can mark it "seen"
+// (a document is attached, not yet checked) or "verified" (checked against a
+// named document). The rules run twice: once on what was said, once on what
+// is verified. Nothing is approved on a said fact alone.
+
+import { conditionResult, match, NO } from './engine.js';
+
+export const SAID = 'said';
+export const SEEN = 'seen';
+export const VERIFIED = 'verified';
+
+export const OVERRIDE_REASONS = [
+  'Rule out of date',
+  'Evidence outside the rule',
+  'DBJ advised in writing',
+  'Other',
+];
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I
+
+// A short random case code. Carries no name, amount or ID, so a lost page leaks nothing.
+export function newCaseCode(random = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n))) {
+  return 'FF-' + [...random(6)].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
+}
+
+export function makeCase({ rules, rulesFingerprint, answers, now = new Date(), code = newCaseCode() }) {
+  return {
+    kind: 'financing-finder-case',
+    version: 1,
+    caseCode: code,
+    createdAt: now.toISOString(),
+    rulesVersion: { asOf: rules.asOf, fingerprint: rulesFingerprint },
+    answers: structuredClone(answers),
+  };
+}
+
+export function readCase(data) {
+  if (!data || data.kind !== 'financing-finder-case' || data.version !== 1) {
+    throw new Error('This file is not a Financing Finder case.');
+  }
+  if (!data.caseCode || !data.answers || !data.rulesVersion) throw new Error('This case file is incomplete.');
+  return data;
+}
+
+// The plain label for an answer, as the applicant saw it.
+export function answerLabel(rules, field, value) {
+  const q = rules.questions.find((x) => x.id === field);
+  if (!q) return String(value);
+  if (Array.isArray(value)) {
+    const labels = q.options.filter((o) => value.includes(o.value)).map((o) => o.label);
+    return labels.length ? labels.join(', ') : 'None';
+  }
+  const o = q.options.find((x) => x.value === value);
+  return o ? o.label : 'Not answered';
+}
+
+export function initialFacts(rules, answers) {
+  const facts = {};
+  for (const q of rules.questions) {
+    const said = answers[q.id] ?? (q.type === 'multi' ? [] : undefined);
+    facts[q.id] = { said, status: SAID, verified: structuredClone(said), document: '' };
+  }
+  return facts;
+}
+
+export const saidAnswers = (facts) => Object.fromEntries(Object.entries(facts).map(([k, f]) => [k, f.said]));
+export const verifiedAnswers = (facts) => Object.fromEntries(
+  Object.entries(facts).map(([k, f]) => [k, f.status === VERIFIED ? f.verified : f.said]));
+
+// One row per condition of the programme: the result on what was said, on
+// what is verified, any override, and the result the decision rests on.
+export function conditionRows(programme, facts, overrides = {}) {
+  const said = saidAnswers(facts);
+  const verified = verifiedAnswers(facts);
+  return programme.conditions.map((cond, i) => {
+    const saidResult = conditionResult(cond, said);
+    const verifiedResult = conditionResult(cond, verified);
+    const override = overrides[i] || null;
+    const basis = facts[cond.field]?.status ?? SAID;
+    const final = override ? override.result : verifiedResult;
+    return {
+      index: i,
+      field: cond.field,
+      why: cond.why,
+      whyNot: cond.whyNot || cond.why,
+      saidResult,
+      verifiedResult,
+      changed: saidResult !== verifiedResult,
+      basis,
+      override,
+      final,
+      restsOnSaid: final === true && !override && basis !== VERIFIED,
+    };
+  });
+}
+
+// Why approval is not open yet; empty means the officer may approve.
+export function approvalBlockers(rows) {
+  const out = [];
+  for (const r of rows) {
+    if (r.final === false) out.push(`Fails: ${r.whyNot}`);
+    else if (r.final === null) out.push(`Not known yet: ${r.why}`);
+    else if (r.restsOnSaid) out.push(`Rests only on what the applicant said: ${r.why}`);
+  }
+  return out;
+}
+
+const jmd = (n) => 'J$' + Number(n).toLocaleString('en-US');
+const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+
+// The message to the applicant, in plain words, built from the rules' own reasons.
+export function draftMessage({ rules, programme, outcome, rows, facts, amount, needs }) {
+  const name = `${programme.plainName} (${programme.name})`;
+  if (outcome === 'approve') {
+    return [
+      `Good news: your application for ${name} is approved${amount ? ` for ${jmd(amount)}` : ''}.`,
+      'Next: your loan officer will contact you to sign the agreement. Bring your ID.',
+    ].join('\n');
+  }
+  if (outcome === 'notyet') {
+    return [
+      `Thank you for applying for ${name}. We are nearly there.`,
+      `We still need: ${needs || '(the officer will say what)'}.`,
+      'Bring it to the branch or send it to your loan officer, and your application stays open.',
+    ].join('\n');
+  }
+  // decline
+  const failing = rows.filter((r) => r.final === false);
+  const reasons = failing.map((r) => `- ${r.whyNot}.`);
+  const fixes = [...new Set(failing.map((r) => r.field))]
+    .filter((f) => (rules.nearMissFields || []).includes(f))
+    .map((f) => `- ${rules.fixes[f]}`);
+  const others = match(rules, verifiedAnswers(facts))
+    .filter((m) => m.status !== NO && m.programme.id !== programme.id)
+    .map((m) => `- ${m.programme.plainName} (${m.programme.name})`);
+  const lines = [`Thank you for applying for ${name}. It is not open to you right now, because:`, ...reasons];
+  if (fixes.length) lines.push('', 'What you can do:', ...fixes);
+  if (others.length) lines.push('', 'Other help that still fits what you told us:', ...others);
+  const dbj = rules.resources?.[0];
+  if (dbj?.contact) lines.push('', `${dbj.name}: ${dbj.contact}`);
+  lines.push('', 'If you think we got something wrong, ask your loan officer to look again. A person will review it.');
+  return lines.join('\n');
+}
+
+// The record of one decision. Written once and never edited: a correction is a
+// new record whose "corrects" names the old one.
+export function buildDecision({ caseData, rulesVersion, programme, facts, rows, outcome, officer, lender, amount, needs, message, now = new Date(), recordId = newCaseCode().replace('FF-', 'DR-'), corrects = null }) {
+  if (!['approve', 'decline', 'notyet'].includes(outcome)) throw new Error(`Unknown outcome ${outcome}`);
+  if (outcome === 'approve' && approvalBlockers(rows).length) throw new Error('Approval is blocked: ' + approvalBlockers(rows).join('; '));
+  if (!officer || !lender) throw new Error('A decision names the officer and the lender.');
+  if (!rulesVersion?.fingerprint) throw new Error('A decision names the rules version it was made under.');
+  return {
+    kind: 'financing-finder-decision',
+    version: 1,
+    recordId,
+    corrects,
+    caseCode: caseData.caseCode,
+    decidedAt: now.toISOString(),
+    decidedBy: { officer, lender },
+    programme: { id: programme.id, name: programme.name },
+    outcome,
+    amount: outcome === 'approve' ? Number(amount) || null : null,
+    needs: outcome === 'notyet' ? needs || '' : null,
+    rulesVersion,
+    caseRulesVersion: caseData.rulesVersion,
+    facts: Object.entries(facts).map(([field, f]) => ({ field, said: f.said, status: f.status, verified: f.status === VERIFIED ? f.verified : null, document: f.document || null })),
+    conditions: rows.map((r) => ({ field: r.field, rule: r.why, said: r.saidResult, verified: r.verifiedResult, basis: r.basis, final: r.final, override: r.override })),
+    messageToApplicant: message,
+  };
+}

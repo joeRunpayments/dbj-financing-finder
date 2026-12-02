@@ -1,4 +1,5 @@
-import { match, lendersFor, documentChecklist, nearMisses, FIT, NO } from './engine.js';
+import { match, lendersFor, documentChecklist, nearMisses, fingerprint, FIT, NO } from './engine.js';
+import { makeCase } from './case.js';
 
 const app = document.getElementById('app');
 // step -1 is the welcome screen; steps 0..n-1 are questions; n is the results.
@@ -6,7 +7,7 @@ const app = document.getElementById('app');
 const state = { rules: null, step: -1, answers: {}, editing: false };
 
 // Appends to the page, skipping the null, undefined and false left by optional parts.
-const add = (...nodes) => app.append(...nodes.flat().filter((n) => n != null && n !== false));
+const add = (...nodes) => app.append(...nodes.flat(Infinity).filter((n) => n != null && n !== false));
 
 // Builds an element from data without ever parsing data as HTML.
 function h(tag, attrs = {}, ...children) {
@@ -17,7 +18,7 @@ function h(tag, attrs = {}, ...children) {
     else if (k === 'class') el.className = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of children.flat()) {
+  for (const c of children.flat(Infinity)) {
     if (c == null || c === false) continue;
     el.append(c instanceof Node ? c : document.createTextNode(String(c)));
   }
@@ -250,13 +251,32 @@ function renderResults() {
     h('span', {},
       h('a', { class: 'button secondary', href: `https://wa.me/?text=${encodeURIComponent(text)}`, target: '_blank', rel: 'noopener' }, 'Send to WhatsApp'),
       ' ',
-      h('button', { class: 'primary', onclick: () => window.print() }, 'Print or save'))));
+      h('button', { class: 'primary', onclick: () => window.print() }, 'Print or save'))),
+    h('article', { class: 'card noprint' },
+      h('h3', {}, 'Ready to apply?'),
+      h('p', { class: 'muted' }, 'Save your answers as a case file for the loan officer, so they start from what you told us. It holds no name or ID, just your answers and a case code.'),
+      h('button', { class: 'secondary', onclick: exportCase }, 'Save for the lender'),
+      state.lastCaseCode && h('p', { class: 'saved' }, `Saved as case ${state.lastCaseCode}. Give this file to your loan officer.`)));
+}
+
+function exportCase() {
+  const data = makeCase({ rules: state.rules, rulesFingerprint: state.rulesFingerprint, answers: state.answers });
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: `${data.caseCode}.json` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  state.lastCaseCode = data.caseCode;
+  render();
 }
 
 async function start() {
   try {
     const res = await fetch('rules.json', { cache: 'no-store' });
-    state.rules = await res.json();
+    const text = await res.text();
+    state.rules = JSON.parse(text);
+    state.rulesFingerprint = await fingerprint(text);
     document.getElementById('asof').textContent = state.rules.asOf;
     render();
   } catch (err) {
