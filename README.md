@@ -51,6 +51,16 @@ the first slice of [`docs/underwriting-and-vetting.md`](docs/underwriting-and-ve
    the message. A record is never edited; a change is a new record that names
    the one it corrects.
 
+## Stop and come back
+
+Answers and document photos are saved on the applicant's own phone as they
+go (IndexedDB), so a half-filled form is there when they come back:
+"Welcome back: 3 of 7 questions answered. Carry on?" Nothing is sent
+anywhere. It is deleted after 30 days, "Clear it from this phone" sits under
+every screen, and "Start again" clears it too. What comes back is checked
+like a case file. Where a phone blocks storage, the page works as before
+without saving.
+
 ## Document photos
 
 1. On their results, the applicant can add a photo or PDF for each document
@@ -91,6 +101,17 @@ Then open http://localhost:4173. No dependencies. To publish or update the GitHu
 ```bash
 npm test
 ```
+
+## Decisions
+
+1. **No account before submitting; an account after** (ruled by Joe,
+   2026-12-02). Until someone submits an application, their progress (answers
+   and document photos) is saved on their own phone only: never sent
+   anywhere, deleted after 30 days, and clearable at any time. Once they
+   submit, they need an account so they can track the application and
+   message the loan officer. Not built yet; open: how they sign in, where the
+   accounts are hosted, and who is the data controller under the Data
+   Protection Act (see the design note's open questions).
 
 ## What the data rests on
 

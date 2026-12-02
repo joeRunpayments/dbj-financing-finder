@@ -185,3 +185,5 @@ label.button.small { padding: 8px 16px; font-size: 15px; cursor: pointer; }
 .doc h3 { margin-top: 10px; }
 .doc .doc-view img, .doc .doc-view .pdf-thumb { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; }
 .ok-line.small { font-size: 14px; }
+.savenote { color: var(--ink); }
+.savenote:empty { display: none; }

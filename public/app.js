@@ -1,12 +1,13 @@
 import { match, lendersFor, documentChecklist, nearMisses, fingerprint, FIT, NO } from './engine.js';
 import { makeCase, dataUrlBytes, MAX_ATTACHMENTS } from './case.js';
 import { fileToAttachment, attachmentUrl, sizeLabel } from './photos.js';
+import * as store from './store.js';
 import { h, appendTo, downloadJSON } from './dom.js';
 
 const app = document.getElementById('app');
 // step -1 is the welcome screen; steps 0..n-1 are questions; n is the results.
 // editing: the person came from the results to change one answer, so they go straight back.
-const state = { rules: null, step: -1, answers: {}, editing: false, attachments: [], photoError: '', busy: false, lastCaseCode: null };
+const state = { rules: null, step: -1, answers: {}, editing: false, attachments: [], photoError: '', busy: false, lastCaseCode: null, resume: null, saveOk: false, cleared: false };
 
 // Appends to the page, skipping the null, undefined and false left by optional parts.
 const add = (...nodes) => appendTo(app, ...nodes);
@@ -32,14 +33,63 @@ function render(keepScroll = false) {
   else if (state.step < results()) renderQuestion(state.rules.questions[state.step]);
   else renderResults();
   window.scrollTo({ top: keepScroll ? y : 0 });
+  saveSoon();
+  renderSaveNote();
+}
+
+// ---------- saved on this phone only (ruled 2026-12-02) ----------
+
+let saveTimer = null;
+function saveSoon() {
+  if (!state.saveOk) return;
+  clearTimeout(saveTimer);
+  const empty = !Object.keys(state.answers).length && !state.attachments.length;
+  saveTimer = setTimeout(() => { empty ? store.clear() : store.save(store.snapshot(state)); }, 300);
+}
+
+function renderSaveNote() {
+  const el = document.getElementById('savenote');
+  if (!el) return;
+  const has = Object.keys(state.answers).length || state.attachments.length;
+  el.replaceChildren(...(state.saveOk && has ? [
+    'Your progress is saved on this phone only, for ', String(store.KEEP_DAYS), ' days. ',
+    h('button', { class: 'link', onclick: clearPhone }, 'Clear it from this phone'), '.',
+  ] : []));
+}
+
+async function clearPhone() {
+  clearTimeout(saveTimer);
+  await store.clear();
+  state.answers = {};
+  state.lastCaseCode = null;
+  state.resume = null;
+  clearAttachments();
+  state.cleared = true;
+  goTo(-1);
 }
 
 function renderWelcome() {
   const w = state.rules.welcome;
+  const r = state.resume;
+  if (r) {
+    const answered = Object.keys(r.answers).length;
+    add(
+      h('h2', {}, 'Welcome back'),
+      h('p', {}, `You started ${store.savedAgo(r.savedAt)}: ${answered} of ${results()} questions answered${r.attachments.length ? `, ${r.attachments.length} ${r.attachments.length === 1 ? 'photo' : 'photos'} added` : ''}. Pick up where you left off?`),
+      h('div', { class: 'nav' },
+        h('button', { class: 'secondary', onclick: clearPhone }, 'Start fresh'),
+        h('button', { class: 'primary', onclick: () => {
+          Object.assign(state, { answers: r.answers, attachments: r.attachments, lastCaseCode: r.lastCaseCode, resume: null });
+          goTo(r.step);
+        } }, 'Carry on')),
+    );
+    return;
+  }
   add(
+    state.cleared && h('p', { class: 'saved' }, 'Cleared. Nothing from this form is left on this phone.'),
     h('h2', {}, w.title),
     w.lines.map((l) => h('p', {}, l)),
-    h('div', { class: 'nav' }, h('span'), h('button', { class: 'primary', onclick: () => goTo(0) }, w.start)),
+    h('div', { class: 'nav' }, h('span'), h('button', { class: 'primary', onclick: () => { state.cleared = false; goTo(0); } }, w.start)),
   );
 }
 
@@ -234,7 +284,7 @@ function renderResults() {
 
   const text = shareText(good, docs);
   add(h('div', { class: 'nav noprint' },
-    h('button', { class: 'secondary', onclick: () => { state.answers = {}; state.lastCaseCode = null; clearAttachments(); goTo(-1); } }, 'Start again'),
+    h('button', { class: 'secondary', onclick: clearPhone }, 'Start again'),
     h('span', {},
       h('a', { class: 'button secondary', href: `https://wa.me/?text=${encodeURIComponent(text)}`, target: '_blank', rel: 'noopener' }, 'Send to WhatsApp'),
       ' ',
@@ -326,6 +376,9 @@ async function start() {
     state.rules = JSON.parse(text);
     state.rulesFingerprint = await fingerprint(text);
     document.getElementById('asof').textContent = state.rules.asOf;
+    state.resume = store.restore(await store.load(), state.rules);
+    // Saving needs IndexedDB. Where the phone blocks it, saving fails quietly and the page works as before.
+    state.saveOk = typeof indexedDB !== 'undefined';
     render();
   } catch (err) {
     app.replaceChildren(h('p', {}, 'The programme list could not load. Please refresh the page.'));
