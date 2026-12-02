@@ -119,8 +119,8 @@ function caseHeader() {
         h('h2', { class: 'code' }, c.caseCode),
         h('p', { class: 'muted' }, `Received ${new Date(c.createdAt).toLocaleString()}`)),
       h('div', { class: 'fields' },
-        h('label', {}, 'Officer', h('input', { type: 'text', value: state.officer, placeholder: 'Your name', oninput: (e) => { state.officer = e.target.value; } , onchange: render })),
-        h('label', {}, 'Lender', h('input', { type: 'text', value: state.lender, placeholder: 'e.g. JN Bank', oninput: (e) => { state.lender = e.target.value; }, onchange: render })),
+        h('label', {}, 'Officer', h('input', { type: 'text', id: 'officer-name', value: state.officer, placeholder: 'Your name', 'aria-invalid': fieldInvalid('officer'), oninput: (e) => { state.officer = e.target.value; if (e.target.value.trim()) clearRecordError('officer', e.target); } })),
+        h('label', {}, 'Lender', h('input', { type: 'text', id: 'lender-name', value: state.lender, placeholder: 'e.g. JN Bank', 'aria-invalid': fieldInvalid('lender'), oninput: (e) => { state.lender = e.target.value; if (e.target.value.trim()) clearRecordError('lender', e.target); } })),
         h('label', {}, 'Programme to decide',
           h('select', { onchange: (e) => { state.programmeId = e.target.value; state.overrides = {}; state.editingOverride = null; state.messageEdited = false; render(); } },
             match(state.rules, verifiedAnswers(state.facts)).map((m) => h('option', { value: m.programme.id, selected: m.programme.id === state.programmeId },
@@ -446,7 +446,7 @@ function decisionSection(rows) {
       outcomeButton('notyet', 'Not yet: needs something'),
       outcomeButton('decline', 'Decline')),
     state.outcome === 'approve' && h('label', { class: 'block' }, 'Approved amount (J$)',
-      h('input', { type: 'number', min: '1', step: '1000', value: state.amount, oninput: (e) => { state.amount = e.target.value; }, onchange: () => { state.messageEdited = false; render(); } })),
+      h('input', { type: 'number', min: '1', step: '1000', value: state.amount, 'aria-invalid': fieldInvalid('amount'), oninput: (e) => { state.amount = e.target.value; if (Number(e.target.value) > 0) clearRecordError('amount', e.target); }, onchange: () => { state.messageEdited = false; render(true); } })),
     state.outcome === 'notyet' && h('label', { class: 'block' }, 'What is still needed',
       h('input', { type: 'text', value: state.needs, placeholder: 'e.g. a clear photo of your TCC', oninput: (e) => { state.needs = e.target.value; }, onchange: () => { state.messageEdited = false; render(); } })),
     state.outcome && [
@@ -454,6 +454,12 @@ function decisionSection(rows) {
         h('textarea', { rows: '10', oninput: (e) => { state.message = e.target.value; state.messageEdited = true; } }, state.message)),
       h('div', { class: 'row' },
         h('button', { class: 'primary', onclick: () => record(rows) }, last ? 'Record a correcting decision' : 'Record decision'),
+        state.recordError && h('div', { class: 'record-error', id: 'record-error', role: 'alert' },
+          h('p', { class: 'row-error' }, state.recordError.text),
+          state.recordError.fields.some((f) => f === 'officer' || f === 'lender') && h('button', { class: 'link', onclick: () => {
+            const el = document.getElementById(state.recordError.fields.includes('officer') ? 'officer-name' : 'lender-name');
+            el?.scrollIntoView({ block: 'center' }); el?.focus();
+          } }, 'Go to the officer and lender boxes')),
         state.messageEdited && [' ', h('button', { class: 'secondary small', onclick: () => { state.messageEdited = false; render(); } }, 'Redraft message')]),
     ],
     last && h('div', { class: 'recorded' },
@@ -463,6 +469,17 @@ function decisionSection(rows) {
 }
 
 function record(rows) {
+  // Say what is missing next to the button, not at the top of the page.
+  const missing = [];
+  if (!state.officer.trim()) missing.push('officer');
+  if (!state.lender.trim()) missing.push('lender');
+  if (state.outcome === 'approve' && !(Number(state.amount) > 0)) missing.push('amount');
+  if (missing.length) {
+    state.recordError = { fields: missing, text: missingText(missing) };
+    render(true);
+    return;
+  }
+  state.recordError = null;
   try {
     const last = state.records[state.records.length - 1];
     const facts = markReceived(state.rules, structuredClone(state.facts), state.caseData.attachments, state.reviews);
@@ -476,9 +493,28 @@ function record(rows) {
     state.records.push(rec);
     state.error = '';
   } catch (err) {
-    state.error = err.message;
+    state.recordError = { fields: [], text: err.message };
   }
-  render();
+  render(true);
+}
+
+function missingText(missing) {
+  const words = { officer: 'your name (Officer)', lender: 'your lender', amount: 'the approved amount' };
+  const list = missing.map((m) => words[m]);
+  return `Before recording, add ${list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0]}.`;
+}
+
+const fieldInvalid = (name) => (state.recordError?.fields || []).includes(name) ? 'true' : null;
+function clearRecordError(name, input) {
+  if (!state.recordError) return;
+  state.recordError.fields = state.recordError.fields.filter((f) => f !== name);
+  input.removeAttribute('aria-invalid');
+  if (!state.recordError.fields.length) { state.recordError = null; document.getElementById('record-error')?.remove(); return; }
+  // Keep the message true as each box is filled.
+  state.recordError.text = missingText(state.recordError.fields);
+  const p = document.querySelector('#record-error .row-error');
+  if (p) p.textContent = state.recordError.text;
+  if (!state.recordError.fields.some((f) => f === 'officer' || f === 'lender')) document.querySelector('#record-error .link')?.remove();
 }
 
 async function start() {
