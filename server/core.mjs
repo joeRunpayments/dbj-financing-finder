@@ -9,7 +9,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { helperQuestions, prepareText, NOT_SAID, MAX_TEXT } from '../public/assist.js';
+import { helperQuestions, prepareText, questionsSignature, NOT_SAID, MAX_TEXT } from '../public/assist.js';
 import { fingerprint } from '../public/engine.js';
 
 export const MODEL = 'claude-opus-5-5';
@@ -95,8 +95,9 @@ export async function handle({ method, origin, caller, body }, { rules, rulesTex
   const text = typeof req.text === 'string' ? req.text.trim() : '';
   if (text.length < 10) return json(400, { error: 'Tell us a little more about your business.' }, origin);
   if (text.length > MAX_TEXT) return json(413, { error: `Keep it under ${MAX_TEXT} characters.` }, origin);
-  // The page and the server must use the same rules, or option keys would mean different things.
-  if (req.rulesFingerprint !== await fingerprint(rulesText)) return json(409, { error: 'The finder was updated. Refresh the page and try again.' }, origin);
+  // The page and the server must use the same questions and options, or option
+  // keys would mean different things. Other wording in the rules may differ.
+  if (req.questionsFingerprint !== await fingerprint(questionsSignature(rules))) return json(409, { error: 'The finder was updated. Refresh the page and try again.' }, origin);
   try {
     const result = await suggest({ rules, text, client });
     return json(200, result, origin);

@@ -12,8 +12,9 @@ Live: https://joerunpayments.github.io/dbj-financing-finder/
    and carry on; everything else works without it.
 4. On the phone, load the finder once while you have signal, then turn on
    airplane mode. Keep it in your pocket for the 2:15 beat.
-5. Have this sentence ready to paste (tested against the live helper: six of
-   seven answers in under three seconds):
+5. The stage sentence is the first example on the landing page, "A bakery
+   after the hurricane, in Patois" (tested against the live helper: six of
+   seven answers in under five seconds):
    *Mi run a likkle bakery inna Spanish Town, four years now. Hurricane
    Melissa mash up mi oven. Mi need a new one, bout three million dollars. We
    sell bout twelve million a year.*
@@ -32,13 +33,17 @@ Live: https://joerunpayments.github.io/dbj-financing-finder/
 
 ## 0:20 to 1:05 · The baker, in her own words (finder tab)
 
-Tap **Describe it in my own words**. Point at the disclosure box:
+Point at the two cards on the landing page:
 
-> "She can answer seven plain questions, or just tell us, in her own words.
-> Before she writes, it says plainly what happens: an AI reads only these
+> "Two ways in: seven plain questions, or just tell us, in her own words."
+
+Tap the example **A bakery after the hurricane, in Patois**. Point at the
+disclosure box:
+
+> "Before she writes, it says plainly what happens: an AI reads only these
 > words, it only suggests, and it never decides whether she qualifies."
 
-Paste the sentence, tick the box, tap **Suggest my answers**:
+Tick the box, tap **Suggest my answers**:
 
 > "In Patois. Watch."
 

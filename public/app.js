@@ -4,7 +4,7 @@ import { fileToAttachment, attachmentUrl, sizeLabel } from './photos.js';
 import * as store from './store.js';
 import * as speech from './speech.js';
 import { ASSIST_URL } from './config.js';
-import { acceptSuggestions, unreviewed, prepareText, MAX_TEXT } from './assist.js';
+import { acceptSuggestions, unreviewed, prepareText, questionsSignature, MAX_TEXT } from './assist.js';
 import { h, appendTo, downloadJSON } from './dom.js';
 
 const app = document.getElementById('app');
@@ -145,15 +145,37 @@ function renderWelcome() {
     );
     return;
   }
+  const ai = state.rules.aiHelper;
+  const begin = () => { state.cleared = false; goTo(0); };
+  const describe = (text = '') => { state.cleared = false; if (text) { state.ai.text = text; state.ai.error = ''; } goTo(-2); };
   add(
     state.cleared && h('p', { class: 'saved' }, 'Cleared. Nothing from this form is left on this phone.'),
     h('h2', {}, w.title),
-    w.lines.map((l) => h('p', {}, l)),
+    h('p', {}, w.lines[1]),
     h('p', { class: 'safety-line' }, h('strong', {}, 'Stay safe: '), state.rules.safety.short),
-    h('div', { class: 'nav' }, h('span'), h('button', { class: 'primary', onclick: () => { state.cleared = false; goTo(0); } }, w.start)),
-    ASSIST_URL && h('div', { class: 'card ai-offer' },
-      h('p', {}, h('strong', {}, state.rules.aiHelper.offer), ' Describe your business and an AI suggests your answers. You check each one.'),
-      h('button', { class: 'secondary', onclick: () => { state.cleared = false; goTo(-2); } }, 'Describe it in my own words')),
+    ASSIST_URL
+      ? [
+        h('h3', { class: 'ways-title' }, 'Two ways to begin'),
+        h('div', { class: 'ways' },
+          h('section', { class: 'card way' },
+            h('p', { class: 'way-num' }, '1'),
+            h('h3', {}, 'Answer seven quick questions'),
+            h('p', { class: 'muted' }, w.lines[0]),
+            h('button', { class: 'primary', onclick: begin }, w.start)),
+          h('section', { class: 'card way way-ai' },
+            h('p', { class: 'way-num' }, '2'),
+            h('h3', {}, 'Tell us in your own words'),
+            h('p', { class: 'muted' }, 'Describe your business, in English or Patois. An AI suggests your answers, and you check every one.'),
+            h('button', { class: 'primary', onclick: () => describe() }, 'Describe it in my own words'),
+            ai.examples?.length > 0 && [
+              h('p', { class: 'examples-title' }, 'Or start from an example:'),
+              h('ul', { class: 'examples-list' }, ai.examples.map((ex) => h('li', {},
+                h('button', { class: 'example', onclick: () => describe(ex.text), 'aria-label': `Use the example: ${ex.label}` },
+                  h('strong', {}, ex.label), h('span', {}, `“${ex.text}”`))))),
+            ])),
+      ]
+      : [h('p', {}, w.lines[0]), h('div', { class: 'nav' }, h('span'), h('button', { class: 'primary', onclick: begin }, w.start))],
+    h('p', { class: 'muted' }, w.lines[2]),
   );
 }
 
@@ -359,7 +381,7 @@ async function askHelper() {
     const timer = setTimeout(() => ctrl.abort(), 30_000);
     const res = await fetch(ASSIST_URL, {
       method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctrl.signal,
-      body: JSON.stringify({ text: prepareText(ai.text), rulesFingerprint: state.rulesFingerprint }),
+      body: JSON.stringify({ text: prepareText(ai.text), questionsFingerprint: await fingerprint(questionsSignature(state.rules)) }),
     });
     clearTimeout(timer);
     const body = await res.json().catch(() => ({}));

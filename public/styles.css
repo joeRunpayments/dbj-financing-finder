@@ -439,3 +439,20 @@ select[aria-invalid="true"] { border-color: var(--coral) !important; box-shadow:
 .ai-row.pending .ai-tag { background: var(--sun); color: var(--sun-ink); border-color: var(--sun); }
 .ai-row.kept .ai-tag { background: var(--ok); color: var(--bg); border-color: var(--ok); }
 .side .ai-tag { margin: 2px 0; align-self: flex-start; }
+
+/* ---------- two ways to begin ---------- */
+.ways-title { margin: 22px 0 8px; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.ways { display: grid; gap: 14px; }
+@media (min-width: 640px) { .ways { grid-template-columns: 1fr 1fr; align-items: start; } }
+.way { margin: 0; position: relative; border: 2px solid var(--line); }
+.way-ai { border-color: var(--accent); }
+.way h3 { font-size: 20px; margin: 0 0 6px; }
+.way .way-num { position: absolute; top: 12px; right: 14px; margin: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--sun); color: var(--sun-ink); }
+.way button.primary { width: 100%; margin-top: 4px; }
+.examples-title { margin: 16px 0 6px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.examples-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+button.example { display: grid; gap: 2px; width: 100%; text-align: left; font: inherit; cursor: pointer; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--ink); }
+button.example:hover { border-color: var(--accent); }
+button.example strong { font-size: 15px; }
+button.example span { font-size: 14px; color: var(--muted); font-style: italic; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.way h3 { padding-right: 40px; }

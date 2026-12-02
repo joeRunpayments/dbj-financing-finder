@@ -14,6 +14,11 @@ export const NOT_SAID = 'not_said';
 
 export const optionKey = (i) => `o${i}`;
 
+// What the page and the helper must agree on: the questions and their options,
+// in order (option keys are positions). Wording elsewhere in the rules, such as
+// examples or safety text, can change without redeploying the helper.
+export const questionsSignature = (rules) => JSON.stringify(rules.questions.map((q) => ({ id: q.id, type: q.type, options: q.options.map((o) => o.value) })));
+
 // The questions as the AI sees them: ids, plain text, and keyed options.
 // "Not sure" options are left out: the AI either finds an answer or says not_said.
 export function helperQuestions(rules) {

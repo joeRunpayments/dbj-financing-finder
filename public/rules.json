@@ -829,7 +829,7 @@
   "welcome": {
     "title": "Let's find the help that's open to you",
     "lines": [
-      "Seven quick questions, about two minutes. Most have a \"not sure\" answer, and that's fine.",
+      "About two minutes. Most have a \"not sure\" answer, and that is fine.",
       "We don't ask your name, and it doesn't touch your credit. Your answers are kept on this phone only, so you can stop and come back; nothing is sent anywhere, and you can clear it any time.",
       "At the end you get a page to take to a lender: what fits, why, and the documents to bring. If something doesn't fit yet, we'll show you how to get there."
     ],
@@ -902,6 +902,24 @@
     ],
     "consent": "I understand my words go to an AI service to suggest answers.",
     "reviewTitle": "Check what the AI suggested",
-    "reviewIntro": "These are suggestions, not answers yet. Keep each one that is right, or change it. Nothing counts until you do, and you can change any answer later."
+    "reviewIntro": "These are suggestions, not answers yet. Keep each one that is right, or change it. Nothing counts until you do, and you can change any answer later.",
+    "examples": [
+      {
+        "label": "A bakery after the hurricane, in Patois",
+        "text": "Mi run a likkle bakery inna Spanish Town, four years now. Hurricane Melissa mash up mi oven. Mi need a new one, bout three million dollars. We sell bout twelve million a year."
+      },
+      {
+        "label": "A farmer whose crop was wiped out",
+        "text": "I farm yam and scallion in St Elizabeth. Hurricane Melissa wiped out my crop. I need money for seeds and fertiliser to start again, maybe 800 thousand."
+      },
+      {
+        "label": "A barber shop that wants solar",
+        "text": "Mi have a barber shop in Kingston, two years now. Mi want solar panels to cut di light bill, bout one million dollars."
+      },
+      {
+        "label": "A tech start-up building an app",
+        "text": "Software startup, just getting started, building an app for farmers. Need a grant to develop the product. No revenue yet."
+      }
+    ]
   }
 }
