@@ -42,7 +42,8 @@
           "hint": "Business plan, accounts, marketing, getting loan-ready"
         }
       ],
-      "help": "Pick the closest one. You can change it later."
+      "help": "Pick the closest one. You can change it later.",
+      "short": "What it is for"
     },
     {
       "id": "hurricane",
@@ -63,7 +64,8 @@
           "hint": "We'll show you the recovery help so you can check"
         }
       ],
-      "help": "Some help is set aside just for businesses hit by the storm."
+      "help": "Some help is set aside just for businesses hit by the storm.",
+      "short": "Hurricane damage"
     },
     {
       "id": "sector",
@@ -109,7 +111,8 @@
           "hint": "Repairs, salon, transport, IT, BPO"
         }
       ],
-      "help": "Every kind of business counts, big or small, registered or not yet."
+      "help": "Every kind of business counts, big or small, registered or not yet.",
+      "short": "What the business does"
     },
     {
       "id": "amount",
@@ -141,7 +144,8 @@
           "label": "Not sure yet — that's fine"
         }
       ],
-      "help": "A best guess is fine. Lenders help you settle the exact amount."
+      "help": "A best guess is fine. Lenders help you settle the exact amount.",
+      "short": "How much"
     },
     {
       "id": "years",
@@ -165,7 +169,8 @@
           "value": 2,
           "label": "More than 2 years"
         }
-      ]
+      ],
+      "short": "Time trading"
     },
     {
       "id": "revenue",
@@ -193,7 +198,8 @@
           "value": "unsure",
           "label": "Not sure — that's fine"
         }
-      ]
+      ],
+      "short": "Yearly sales"
     },
     {
       "id": "documents",
@@ -233,62 +239,87 @@
           "value": "rada",
           "label": "RADA farmer registration"
         }
-      ]
+      ],
+      "short": "Documents held"
     }
   ],
   "documents": {
     "id": {
       "name": "Government photo ID",
       "plain": "Driver's licence, passport or voter ID.",
-      "how": "Some programmes ask for two forms."
+      "how": "Some programmes ask for two forms.",
+      "proves": []
     },
     "trn": {
       "name": "TRN",
       "plain": "Your Taxpayer Registration Number.",
       "how": "Free from Tax Administration Jamaica (TAJ), or at the Companies Office when you register a business name.",
-      "url": "https://www.miic.gov.jm/?p=3615"
+      "url": "https://www.miic.gov.jm/?p=3615",
+      "proves": []
     },
     "registration": {
       "name": "Business registration",
       "plain": "A Business Name Certificate (sole trader) or Certificate of Incorporation (company).",
       "how": "Register with the Companies Office of Jamaica (COJ). You can get your TRN and a TCC at the same time.",
-      "url": "https://www.miic.gov.jm/?p=3615"
+      "url": "https://www.miic.gov.jm/?p=3615",
+      "proves": [
+        "sector"
+      ]
     },
     "tcc": {
       "name": "Tax Compliance Certificate (TCC)",
       "plain": "Shows your taxes and statutory deductions are up to date.",
       "how": "From TAJ. One issued at COJ registration is valid for 3 months, then renewed at TAJ. Some lenders do not ask for it on smaller loans, so ask yours.",
-      "url": "https://jis.gov.jm/tcc-fundamental-for-doing-business-in-jamaica/"
+      "url": "https://jis.gov.jm/tcc-fundamental-for-doing-business-in-jamaica/",
+      "proves": []
     },
     "financials": {
       "name": "Proof of income",
       "plain": "Financial statements, or your records of sales and costs.",
-      "how": "If you have no formal accounts, start writing down every sale and cost now; a few months of records helps."
+      "how": "If you have no formal accounts, start writing down every sale and cost now; a few months of records helps.",
+      "proves": [
+        "revenue",
+        "years"
+      ]
     },
     "bankStatements": {
       "name": "Bank statements",
       "plain": "Recent statements for the account the business uses.",
-      "how": "Ask your bank or credit union for the last 3 to 6 months."
+      "how": "Ask your bank or credit union for the last 3 to 6 months.",
+      "proves": [
+        "revenue"
+      ]
     },
     "businessPlan": {
       "name": "Business plan",
       "plain": "What the money is for, and how the business will repay it.",
-      "how": "Some lenders ask for one. A business support organisation can help you write it."
+      "how": "Some lenders ask for one. A business support organisation can help you write it.",
+      "proves": [
+        "need",
+        "amount"
+      ]
     },
     "collateral": {
       "name": "Proof of collateral",
       "plain": "Something of value the lender can hold, such as a land title or vehicle.",
-      "how": "If you do not have enough, ask the lender about DBJ's Credit Enhancement Facility, which guarantees part of the loan."
+      "how": "If you do not have enough, ask the lender about DBJ's Credit Enhancement Facility, which guarantees part of the loan.",
+      "proves": []
     },
     "rada": {
       "name": "RADA registration",
       "plain": "Farmer registration with RADA or the Ministry of Agriculture.",
-      "how": "Register at your parish RADA office."
+      "how": "Register at your parish RADA office.",
+      "proves": [
+        "sector"
+      ]
     },
     "damage": {
       "name": "Proof of hurricane damage",
       "plain": "Something that shows how Hurricane Melissa hurt the business.",
-      "how": "Photos, repair estimates, insurance claims or lost-sales records. Ask the lender what they accept: detailed guidelines were still to come when this was written."
+      "how": "Photos, repair estimates, insurance claims or lost-sales records. Ask the lender what they accept: detailed guidelines were still to come when this was written.",
+      "proves": [
+        "hurricane"
+      ]
     }
   },
   "programmes": [

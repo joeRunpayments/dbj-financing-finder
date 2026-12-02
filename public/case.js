@@ -54,6 +54,110 @@ export function readCase(data, rules = null) {
   return { ...data, attachments };
 }
 
+// ---------- the officer's checklist ----------
+//
+// What the officer sees for each fact, in their words:
+//   todo      not checked yet
+//   received  a document that can confirm it is attached, not yet read
+//   checked   checked against a document, and it matches what was said
+//   differs   checked, and the document says something else
+
+export const STATE_LABEL = { todo: 'Not checked yet', received: 'Document received', checked: 'Checked', differs: 'Differs from what was said' };
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const docName = (rules, id) => rules.documents[id]?.name || id;
+
+// Attachments, not rejected, whose document can confirm this fact.
+export function provingAttachments(rules, field, attachments = [], reviews = {}) {
+  return attachments.filter((a) => reviews[a.id]?.state !== 'rejected' && (rules.documents[a.docId]?.proves || []).includes(field));
+}
+
+// A fact with a document attached that can confirm it is "received".
+export function markReceived(rules, facts, attachments = [], reviews = {}) {
+  for (const field of Object.keys(facts)) {
+    if (facts[field].status === SAID && provingAttachments(rules, field, attachments, reviews).length) facts[field].status = SEEN;
+  }
+  return facts;
+}
+
+export function checkFact(facts, field, { value, document }) {
+  const f = facts[field];
+  f.status = VERIFIED;
+  f.verified = structuredClone(value === undefined ? f.said : value);
+  f.document = document || f.document || '';
+  return f;
+}
+
+export function uncheckFact(rules, facts, field, attachments = [], reviews = {}) {
+  const f = facts[field];
+  f.status = SAID;
+  f.verified = structuredClone(f.said);
+  f.document = '';
+  return f;
+}
+
+// Facts an accepted document can confirm that are not checked yet.
+export function factsDocumentCanConfirm(rules, facts, attachment) {
+  return (rules.documents[attachment.docId]?.proves || []).filter((field) => facts[field] && facts[field].status !== VERIFIED);
+}
+
+// The officer accepted a document and chose to confirm what it shows: each
+// fact is checked as matching what was said, against that document.
+export function confirmFromDocument(rules, facts, attachment) {
+  const fields = factsDocumentCanConfirm(rules, facts, attachment);
+  for (const field of fields) checkFact(facts, field, { document: docName(rules, attachment.docId) });
+  return fields;
+}
+
+export function factState(rules, f, field, attachments, reviews) {
+  if (f.status === VERIFIED) return same(f.verified, f.said) ? 'checked' : 'differs';
+  if (f.status === SEEN || provingAttachments(rules, field, attachments, reviews).length) return 'received';
+  return 'todo';
+}
+
+// The checklist, in the order an officer works it: what needs them first
+// (differs, then received, then not checked), then what is done, then facts
+// this programme does not use.
+export function checklist(rules, programme, facts, attachments = [], reviews = {}) {
+  const used = new Set(programme.conditions.map((c) => c.field));
+  const order = { differs: 0, received: 1, todo: 2, checked: 3 };
+  const rows = rules.questions.map((q, i) => {
+    const f = facts[q.id];
+    const state = factState(rules, f, q.id, attachments, reviews);
+    return {
+      field: q.id, index: i, short: q.short || q.text, question: q.text,
+      said: f.said, verified: f.verified, document: f.document, state,
+      label: STATE_LABEL[state], relevant: used.has(q.id),
+      proving: provingAttachments(rules, q.id, attachments, reviews).map((a) => ({ id: a.id, name: docName(rules, a.docId) })),
+    };
+  });
+  const byOrder = (a, b) => order[a.state] - order[b.state] || a.index - b.index;
+  const needs = rows.filter((r) => r.relevant && r.state !== 'checked').sort(byOrder);
+  const done = rows.filter((r) => r.state === 'checked');
+  const notNeeded = rows.filter((r) => !r.relevant && r.state !== 'checked').sort(byOrder);
+  const relevant = rows.filter((r) => r.relevant);
+  return {
+    needs, done, notNeeded,
+    counts: {
+      relevant: relevant.length,
+      checked: relevant.filter((r) => r.state === 'checked').length,
+      differs: relevant.filter((r) => r.state === 'differs').length,
+      open: relevant.filter((r) => r.state === 'todo' || r.state === 'received').length,
+    },
+  };
+}
+
+// The short names of the facts approval is waiting on, in rule order.
+export function approvalWaitsOn(rules, rows) {
+  const names = [];
+  for (const r of rows) {
+    const blocked = r.final !== true || r.restsOnSaid;
+    const name = rules.questions.find((q) => q.id === r.field)?.short || r.field;
+    if (blocked && !names.includes(name)) names.push(name);
+  }
+  return names;
+}
+
 // ---------- document photos ----------
 //
 // Photos and PDFs travel inside the case file, so nothing is uploaded. Only

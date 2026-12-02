@@ -34,9 +34,17 @@ the first slice of [`docs/underwriting-and-vetting.md`](docs/underwriting-and-ve
    phone's share menu, or a download on a laptop): a case file
    with a random case code, their answers and the rules version (as-of date
    plus a fingerprint of `rules.json`). No name or ID.
-2. The officer opens it, or a sample case. Every fact starts as **Said**. The
-   officer marks it **Seen** or **Verified**, with the value they found and
-   the document they checked it against.
+2. The officer opens it, or a sample case, and works a **checklist**: a
+   progress bar ("1 of 4 checked for ORBIT"), and each fact in plain words
+   with an icon, never colour alone: **Not checked yet**, **Document
+   received** (a document that can confirm it is attached), **Checked**, or
+   **Differs from what was said**. What needs the officer comes first,
+   mismatches on top; checked facts and facts the programme does not use fold
+   away. The common case is one tap, "Checked, it matches", against a named
+   document; "Doesn't match?" opens a picker for what the document says.
+   Accepting a document offers to check the facts it shows (`proves` in
+   `rules.json`, which DBJ owns), and Approve says in short words what it
+   waits on.
 3. The rules run twice, on what was said and on what is verified. A result
    that changed after checking is highlighted; a pass that rests only on what
    was said has a dashed border.

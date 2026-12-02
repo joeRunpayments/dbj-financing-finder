@@ -63,15 +63,17 @@ distribution** using **Change** under *Check your answers*.
 Click **Open a sample case**.
 
 > "She taps 'Send to my loan officer', and her case and the photos of her
-> documents go to her bank by WhatsApp. Here's the loan officer. Every answer
-> starts as **said**. Approve is locked."
+> documents go to her bank by WhatsApp. Here's the loan officer: a checklist.
+> Nothing is checked yet, and Approve says exactly what it is waiting on."
 
-Set every **Status** to **Verified**:
+Under **Documents**, set the bank statement to **Accepted**, tap **Mark these
+checked**, then tap **Checked, it matches** on the other facts:
 
-> "As the officer checks each one against a document, it becomes
-> **verified**. Now Approve opens."
+> "Her bank statement confirms her sales in one tap. Each fact is checked
+> against a named document, and the bar fills. Now Approve opens."
 
-Change the verified sector to **Shop or distribution**:
+On **What the business does**, tap **Undo**, then **Doesn't match?**, and
+pick **Shop or distribution**:
 
 > "If what she said and what the officer finds disagree, the rule flips, it
 > is highlighted, and Approve locks again. An officer can override, but only

@@ -344,3 +344,38 @@ button.secondary, a.button.secondary, label.button.secondary { background: var(-
 .jump { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 99px; border: 2px solid var(--line); background: var(--card); color: var(--accent); font-weight: 600; text-decoration: none; font-size: 15px; }
 .jump:hover { border-color: var(--accent); }
 #options, #documents, #apply, #help { scroll-margin-top: 16px; }
+
+/* ---------- officer checklist ---------- */
+.checklist-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.checklist-head h2 { margin: 0; }
+.segbar { display: flex; gap: 3px; height: 10px; margin: 12px 0 8px; }
+.segbar .seg { border-radius: 2px; }
+.segbar .seg:first-child { border-radius: 5px 2px 2px 5px; }
+.segbar .seg:last-child { border-radius: 2px 5px 5px 2px; }
+.segbar .seg:only-child { border-radius: 5px; }
+.seg.checked { background: var(--ok); } .seg.differs { background: var(--warn); } .seg.open { background: var(--line); }
+.checklist-counts { display: flex; gap: 18px; flex-wrap: wrap; font-size: 15px; color: var(--muted); margin: 0 0 6px; }
+h3.group { margin: 18px 0 8px; font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+details.group > summary { cursor: pointer; margin: 18px 0 8px; font-weight: 600; color: var(--muted); min-height: 32px; }
+.fact { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 8px 0; background: var(--card); }
+.fact.differs { border: 2px solid var(--warn); background: color-mix(in srgb, var(--warn) 8%, var(--card)); }
+.fact.received { border-left: 6px solid var(--sun); }
+.fact.checked { background: var(--card2); }
+.fact-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
+.fact-title { margin: 0; }
+.state-chip { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 99px; margin-right: 4px; }
+.state-chip.todo { background: var(--card2); color: var(--ink); border: 1px solid var(--line); }
+.state-chip.received { background: var(--sun); color: var(--sun-ink); }
+.state-chip.checked { background: var(--ok); color: var(--bg); }
+.state-chip.differs { background: var(--warn); color: var(--bg); }
+.decides { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 10px; }
+.fact-line { margin: 6px 0 0; font-size: 15px; }
+.fact-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.fact-actions input[type=text] { width: 220px; max-width: 100%; }
+.fact-actions select { width: auto; }
+.fact-actions.mismatch { padding: 10px; border-radius: 10px; background: var(--card2); }
+.fact-actions.mismatch p { width: 100%; margin: 0; }
+.row-error { color: var(--coral); font-weight: 600; margin: 6px 0 0; font-size: 15px; }
+.confirm-from-doc { margin-top: 10px; padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--ok) 10%, var(--card)); }
+.confirm-from-doc p { margin: 0 0 8px; font-size: 15px; }
+.waits-on { font-size: 17px; }

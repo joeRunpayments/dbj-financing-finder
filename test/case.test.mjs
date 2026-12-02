@@ -199,3 +199,64 @@ test('the decision record keeps document fingerprints and states, never the phot
   assert.deepEqual(rec.documents, [{ id: a.id, docId: 'tcc', type: 'image/jpeg', fingerprint: a.fingerprint, state: 'rejected', reason: 'Expired' }]);
   assert.doesNotMatch(JSON.stringify(rec), /base64/);
 });
+
+// ---------- the officer's checklist ----------
+import { checklist, markReceived, checkFact, uncheckFact, confirmFromDocument, factsDocumentCanConfirm, approvalWaitsOn } from '../public/case.js';
+
+test('a fresh case: every fact ORBIT uses needs the officer, nothing is done', () => {
+  const facts = initialFacts(rules, baker);
+  const c = checklist(rules, orbit, facts);
+  assert.deepEqual(c.needs.map((r) => r.field), ['need', 'sector', 'amount', 'revenue']);
+  assert.ok(c.needs.every((r) => r.state === 'todo' && r.label === 'Not checked yet'));
+  assert.deepEqual(c.notNeeded.map((r) => r.field), ['hurricane', 'years', 'documents']);
+  assert.deepEqual(c.counts, { relevant: 4, checked: 0, differs: 0, open: 4 });
+});
+
+test('a document that can confirm a fact marks it received, and rejecting it undoes that', async () => {
+  const stmt = await makeAttachment({ docId: 'bankStatements', type: 'image/jpeg', dataUrl: jpeg });
+  const facts = markReceived(rules, initialFacts(rules, baker), [stmt]);
+  let c = checklist(rules, orbit, facts, [stmt]);
+  const revenue = c.needs.find((r) => r.field === 'revenue');
+  assert.equal(revenue.state, 'received');
+  assert.deepEqual(revenue.proving.map((p) => p.name), ['Bank statements']);
+  assert.equal(c.needs[0].field, 'revenue', 'received comes before not checked');
+  c = checklist(rules, orbit, initialFacts(rules, baker), [stmt], { [stmt.id]: { state: 'rejected' } });
+  assert.equal(c.needs.find((r) => r.field === 'revenue').state, 'todo');
+});
+
+test('checking a fact moves it to done; a different value shows as differs, first', () => {
+  const facts = initialFacts(rules, baker);
+  checkFact(facts, 'amount', { document: 'Quotation' });
+  checkFact(facts, 'sector', { value: 'retail', document: 'COJ certificate' });
+  const c = checklist(rules, orbit, facts);
+  assert.deepEqual(c.done.map((r) => r.field), ['amount']);
+  assert.equal(c.needs[0].field, 'sector');
+  assert.equal(c.needs[0].label, 'Differs from what was said');
+  assert.deepEqual(c.counts, { relevant: 4, checked: 1, differs: 1, open: 2 });
+  uncheckFact(rules, facts, 'sector');
+  assert.equal(checklist(rules, orbit, facts).needs.find((r) => r.field === 'sector').state, 'todo');
+});
+
+test('accepting a document can confirm the facts it shows, and only those', async () => {
+  const fin = await makeAttachment({ docId: 'financials', type: 'image/jpeg', dataUrl: jpeg });
+  const facts = initialFacts(rules, baker);
+  assert.deepEqual(factsDocumentCanConfirm(rules, facts, fin), ['revenue', 'years']);
+  assert.deepEqual(confirmFromDocument(rules, facts, fin), ['revenue', 'years']);
+  assert.equal(facts.revenue.status, VERIFIED);
+  assert.equal(facts.revenue.document, 'Proof of income');
+  assert.deepEqual(facts.revenue.verified, facts.revenue.said);
+  assert.deepEqual(factsDocumentCanConfirm(rules, facts, fin), [], 'nothing left to confirm');
+});
+
+test('no document claims to confirm the whole "documents held" list', () => {
+  for (const [id, d] of Object.entries(rules.documents)) assert.ok(!d.proves.includes('documents'), id);
+  for (const d of Object.values(rules.documents)) for (const f of d.proves) assert.ok(rules.questions.some((q) => q.id === f), f);
+});
+
+test('approval says in short words what it waits on', () => {
+  const facts = initialFacts(rules, baker);
+  checkFact(facts, 'need', { document: 'Plan' });
+  checkFact(facts, 'sector', { value: 'retail', document: 'COJ' });
+  const waits = approvalWaitsOn(rules, conditionRows(orbit, facts));
+  assert.deepEqual(waits, ['What the business does', 'Yearly sales', 'How much']);
+});

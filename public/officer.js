@@ -1,7 +1,7 @@
 import { match, fingerprint, isOpen, opensOnLabel, FIT, MAYBE, NO } from './engine.js';
 import {
   makeCase, readCase, initialFacts, conditionRows, approvalBlockers, draftMessage, buildDecision,
-  answerLabel, verifiedAnswers, checkAttachments, makeAttachment, documentsStillNeeded, dataUrlBytes, REJECT_REASONS, SAID, SEEN, VERIFIED, OVERRIDE_REASONS,
+  answerLabel, verifiedAnswers, checkAttachments, checklist, checkFact, uncheckFact, markReceived, factsDocumentCanConfirm, confirmFromDocument, approvalWaitsOn, makeAttachment, documentsStillNeeded, dataUrlBytes, REJECT_REASONS, SAID, SEEN, VERIFIED, OVERRIDE_REASONS,
 } from './case.js';
 import { h, appendTo, downloadJSON } from './dom.js';
 import { attachmentUrl, sizeLabel } from './photos.js';
@@ -23,6 +23,10 @@ const state = {
   message: '',
   messageEdited: false,
   records: [], // decisions recorded this session, newest last
+  docFor: {}, // field -> document name typed for it
+  mismatch: null, // field whose "doesn't match" picker is open
+  mismatchValue: null,
+  rowError: null,
   reviews: {}, // attachment id -> { state: seen | accepted | rejected, reason }
   integrity: {}, // attachment id -> true when its fingerprint still matches
   error: '',
@@ -34,7 +38,7 @@ const programme = () => state.rules.programmes.find((p) => p.id === state.progra
 const question = (field) => state.rules.questions.find((q) => q.id === field);
 const resultText = (r) => (r === true ? 'Pass' : r === false ? 'Fail' : 'Not known');
 const resultClass = (r) => (r === true ? 'pass' : r === false ? 'fail' : 'unknown');
-const STATUS_LABEL = { [SAID]: 'Said', [SEEN]: 'Seen', [VERIFIED]: 'Verified' };
+const STATUS_LABEL = { [SAID]: 'Applicant said', [SEEN]: 'Document received', [VERIFIED]: 'Checked' };
 const OUTCOME_LABEL = { approve: "Approved", notyet: "Not yet", decline: "Declined" };
 
 async function loadCase(data) {
@@ -45,16 +49,18 @@ async function loadCase(data) {
   state.facts = initialFacts(state.rules, state.caseData.answers);
   const best = match(state.rules, state.caseData.answers).find((m) => m.status !== NO);
   state.programmeId = (best || { programme: state.rules.programmes[0] }).programme.id;
-  Object.assign(state, { overrides: {}, editingOverride: null, outcome: null, amount: '', needs: '', message: '', messageEdited: false, records: [], error: '' });
+  Object.assign(state, { docFor: {}, mismatch: null, rowError: null, overrides: {}, editingOverride: null, outcome: null, amount: '', needs: '', message: '', messageEdited: false, records: [], error: '' });
   render();
 }
 
-function render() {
+function render(keepScroll = false) {
+  const y = window.scrollY;
   root.replaceChildren();
   if (state.error) appendTo(root, h('p', { class: 'notice' }, state.error));
   if (!state.caseData) return renderLoader();
   const rows = conditionRows(programme(), state.facts, state.overrides);
-  appendTo(root, caseHeader(), factsSection(), documentsSection(), rulesSection(rows), decisionSection(rows));
+  requestAnimationFrame(() => { if (keepScroll) window.scrollTo({ top: y }); });
+  appendTo(root, caseHeader(), checklistSection(), documentsSection(), rulesSection(rows), decisionSection(rows));
 }
 
 // ---------- loading ----------
@@ -95,6 +101,7 @@ async function openSample() {
   const attachments = [
     await sampleDoc('trn', 'Taxpayer Registration Number', ['Name: Sample Baker', 'TRN: 000-000-000', 'Issued by TAJ']),
     await sampleDoc('tcc', 'Tax Compliance Certificate', ['Business: Sample Bakery', 'Valid until: 1 January 2026', 'Issued by TAJ']),
+    await sampleDoc('bankStatements', 'Bank statement', ['Account: Sample Bakery', 'Deposits, last 12 months: J$9.8 million', 'Sample Bank']),
   ];
   await loadCase(makeCase({ rules: state.rules, rulesFingerprint: state.rulesVersion.fingerprint, answers: SAMPLE, attachments }));
 }
@@ -121,46 +128,87 @@ function caseHeader() {
       `This case was made under rules ${c.rulesVersion.fingerprint} (${c.rulesVersion.asOf}); you are checking it against ${state.rulesVersion.fingerprint} (${state.rulesVersion.asOf}). Results may differ from what the applicant saw.`));
 }
 
-// ---------- facts ----------
+// ---------- the checklist ----------
 
-function valueControl(q, fact) {
-  const disabled = fact.status === SAID;
+const STATE_ICON = { todo: '○', received: '◐', checked: '✓', differs: '!' };
+
+function factValueControl(q, value, onChange) {
   if (q.type === 'multi') {
-    const held = new Set(fact.verified || []);
+    const held = new Set(value || []);
     return h('div', { class: 'checks' }, q.options.map((o) => h('label', {},
-      h('input', { type: 'checkbox', checked: held.has(o.value), disabled, onchange: (e) => {
+      h('input', { type: 'checkbox', checked: held.has(o.value), onchange: (e) => {
         e.target.checked ? held.add(o.value) : held.delete(o.value);
-        fact.verified = q.options.map((x) => x.value).filter((v) => held.has(v));
-        state.messageEdited = false;
-        render();
+        onChange(q.options.map((x) => x.value).filter((v) => held.has(v)));
       } }), ' ', o.label)));
   }
-  return h('select', { disabled, 'aria-label': `Verified value for ${q.text}`, onchange: (e) => {
-    const opt = q.options[Number(e.target.value)];
-    fact.verified = opt.value;
-    state.messageEdited = false;
-    render();
-  } }, q.options.map((o, i) => h('option', { value: String(i), selected: o.value === fact.verified }, o.label)));
+  return h('select', { 'aria-label': `What you found for ${q.text}`, onchange: (e) => onChange(q.options[Number(e.target.value)].value) },
+    q.options.map((o, i) => h('option', { value: String(i), selected: o.value === value }, o.label)));
 }
 
-function factsSection() {
-  return h('section', { class: 'card' },
-    h('h2', {}, 'Facts'),
-    h('p', { class: 'muted' }, 'Every answer starts as Said: the applicant told us. Mark it Seen when a document is attached, and Verified once you have checked it against a named document. Only Verified facts change the result, and nothing is approved on a Said fact alone.'),
-    h('div', { class: 'table' },
-      h('div', { class: 'tr th' }, h('span', {}, 'Question'), h('span', {}, 'Applicant said'), h('span', {}, 'Status'), h('span', {}, 'Verified value'), h('span', {}, 'Checked against')),
-      state.rules.questions.map((q) => {
-        const f = state.facts[q.id];
-        const differs = f.status === VERIFIED && JSON.stringify(f.verified) !== JSON.stringify(f.said);
-        return h('div', { class: `tr ${differs ? 'differs' : ''}` },
-          h('span', { class: 'q' }, q.text),
-          h('span', {}, answerLabel(state.rules, q.id, f.said)),
-          h('span', {},
-            h('select', { class: `status ${f.status}`, 'aria-label': `Status for ${q.text}`, onchange: (e) => { f.status = e.target.value; state.messageEdited = false; render(); } },
-              [SAID, SEEN, VERIFIED].map((s) => h('option', { value: s, selected: f.status === s }, STATUS_LABEL[s])))),
-          h('span', {}, valueControl(q, f), differs && h('small', { class: 'differs-note' }, 'Differs from what was said')),
-          h('span', {}, h('input', { type: 'text', value: f.document, disabled: f.status === SAID, placeholder: f.status === SAID ? '—' : 'e.g. COJ certificate', list: 'accepted-docs', 'aria-label': `Document for ${q.text}`, oninput: (e) => { f.document = e.target.value; } })));
-      })));
+function factRow(row) {
+  const q = state.rules.questions.find((x) => x.id === row.field);
+  const p = programme();
+  const said = answerLabel(state.rules, row.field, row.said);
+  const found = answerLabel(state.rules, row.field, row.verified);
+  const docInput = () => h('input', {
+    type: 'text', list: 'doc-names', value: state.docFor[row.field] ?? (row.proving[0]?.name || ''),
+    placeholder: 'Which document?', 'aria-label': `Document you checked ${row.short} against`,
+    oninput: (e) => { state.docFor[row.field] = e.target.value; },
+  });
+  const docChosen = () => (state.docFor[row.field] ?? (row.proving[0]?.name || '')).trim();
+  const check = (value) => {
+    const document = docChosen();
+    if (!document) { state.rowError = { field: row.field, text: 'Name the document you checked it against.' }; render(true); return; }
+    checkFact(state.facts, row.field, { value, document });
+    Object.assign(state, { mismatch: null, rowError: null, messageEdited: false });
+    render(true);
+  };
+  const open = row.state === 'todo' || row.state === 'received';
+  return h('div', { class: `fact ${row.state}` },
+    h('div', { class: 'fact-head' },
+      h('p', { class: 'fact-title' },
+        h('span', { class: `state-chip ${row.state}` }, h('span', { 'aria-hidden': 'true' }, STATE_ICON[row.state]), ' ', row.label),
+        ' ', h('strong', {}, row.short)),
+      h('span', { class: 'decides' }, row.relevant ? `Decides ${p.name}` : `Not needed for ${p.name}`)),
+    h('p', { class: 'fact-line' }, 'Applicant said: ', h('strong', {}, said),
+      (row.state === 'checked' || row.state === 'differs') && [' · You found: ', h('strong', {}, found), row.document ? ` (${row.document})` : '']),
+    row.state === 'received' && h('p', { class: 'fact-line' }, 'Attached: ', row.proving.map((d, i) => [i ? ', ' : '', d.name]), '. Open it under Documents below.'),
+    open && state.mismatch !== row.field && h('div', { class: 'fact-actions' },
+      docInput(),
+      h('button', { class: 'primary small', onclick: () => check(undefined) }, '✓ Checked, it matches'),
+      h('button', { class: 'link', onclick: () => { state.mismatch = row.field; state.mismatchValue = structuredClone(row.said); render(true); } }, "Doesn't match?")),
+    open && state.mismatch === row.field && h('div', { class: 'fact-actions mismatch' },
+      h('p', {}, h('strong', {}, 'What does the document say?')),
+      factValueControl(q, state.mismatchValue, (v) => { state.mismatchValue = v; }),
+      docInput(),
+      h('button', { class: 'primary small', onclick: () => check(state.mismatchValue) }, 'Save what you found'),
+      h('button', { class: 'link', onclick: () => { state.mismatch = null; render(true); } }, 'Cancel')),
+    state.rowError?.field === row.field && h('p', { class: 'row-error', role: 'alert' }, state.rowError.text),
+    !open && h('div', { class: 'fact-actions' },
+      row.state === 'differs' && h('a', { class: 'link', href: '#rules' }, 'See what it changes in the rules'),
+      h('button', { class: 'link', onclick: () => { uncheckFact(state.rules, state.facts, row.field); state.messageEdited = false; render(true); } }, 'Undo')));
+}
+
+function checklistSection() {
+  const atts = state.caseData.attachments;
+  const c = checklist(state.rules, programme(), state.facts, atts, state.reviews);
+  const n = c.counts;
+  const seg = (count, cls) => count > 0 && h('span', { class: `seg ${cls}`, style: `flex:${count}` });
+  const names = [...new Set([...atts.map((a) => state.rules.documents[a.docId]?.name), ...Object.values(state.rules.documents).map((d) => d.name)])].filter(Boolean);
+  return h('section', { class: 'card checklist' },
+    h('div', { class: 'checklist-head' },
+      h('h2', {}, 'Checklist'),
+      h('p', { class: 'muted' }, `${n.checked} of ${n.relevant} checked for ${programme().name}`)),
+    h('div', { class: 'segbar', role: 'img', 'aria-label': `${n.checked} checked, ${n.differs} differ, ${n.open} still need you` },
+      seg(n.checked, 'checked'), seg(n.differs, 'differs'), seg(n.open, 'open')),
+    h('p', { class: 'checklist-counts' },
+      h('span', {}, '✓ ', `${n.checked} checked`), h('span', {}, '! ', `${n.differs} ${n.differs === 1 ? 'differs' : 'differ'}`), h('span', {}, '○ ', `${n.open} still need you`)),
+    h('datalist', { id: 'doc-names' }, names.map((x) => h('option', { value: x }))),
+    c.needs.length
+      ? [h('h3', { class: 'group' }, 'Needs you'), c.needs.map(factRow)]
+      : h('p', { class: 'ok-line' }, `Every fact ${programme().name} depends on is checked.`),
+    c.done.length > 0 && h('details', { class: 'group' }, h('summary', {}, `Done (${c.done.length})`), c.done.map(factRow)),
+    c.notNeeded.length > 0 && h('details', { class: 'group' }, h('summary', {}, `Not needed for ${programme().name} (${c.notNeeded.length})`), c.notNeeded.map(factRow)));
 }
 
 // ---------- documents ----------
@@ -184,7 +232,7 @@ function documentsSection() {
   return h('section', { class: 'card' },
     h('h2', {}, 'Documents'),
     h('p', { class: 'muted' }, atts.length
-      ? 'Photos the applicant added to the case. Open each one, then accept it or say why not. Accepted documents appear as suggestions under "Checked against" above.'
+      ? 'Photos the applicant added to the case. Open each one, then accept it or say why not. Accepting one can check the facts it shows, in the checklist above.'
       : 'The applicant added no photos to this case. Ask for the documents below at the branch.'),
     h('datalist', { id: 'accepted-docs' }, accepted.map((n) => h('option', { value: n }))),
     atts.length > 0 && h('div', { class: 'doc-grid' }, atts.map((a) => {
@@ -206,6 +254,14 @@ function documentsSection() {
             render();
           } },
           [['seen', 'Seen, not yet checked'], ['accepted', 'Accepted'], ['rejected', 'Rejected']].map(([v, l]) => h('option', { value: v, selected: review.state === v }, l)))),
+        review.state === 'accepted' && (() => {
+          const can = factsDocumentCanConfirm(state.rules, state.facts, a);
+          if (!can.length) return null;
+          const shorts = can.map((f) => state.rules.questions.find((q) => q.id === f)?.short || f);
+          return h('div', { class: 'confirm-from-doc' },
+            h('p', {}, `This document can confirm: ${shorts.join(', ')}.`),
+            h('button', { class: 'secondary small', onclick: () => { confirmFromDocument(state.rules, state.facts, a); state.messageEdited = false; render(true); } }, 'Mark these checked'));
+        })(),
         review.state === 'rejected' && h('label', { class: 'block' }, 'Why',
           h('select', { onchange: (e) => { state.reviews[a.id] = { state: 'rejected', reason: e.target.value }; state.messageEdited = false; render(); } },
             REJECT_REASONS.map((r) => h('option', { value: r, selected: review.reason === r }, r)))));
@@ -241,7 +297,7 @@ function overrideForm(r) {
 function rulesSection(rows) {
   const p = programme();
   return h('section', { class: 'card' },
-    h('h2', {}, `Rules: ${p.name}`),
+    h('h2', { id: 'rules' }, `Rules: ${p.name}`),
     h('p', { class: 'muted' }, 'Each rule runs twice: on what the applicant said, and on what you have verified. A changed result is highlighted. A pass drawn with a dashed border rests only on what was said.'),
     h('p', { class: 'source' }, p.confirmed === false ? 'Some details of this programme are not yet confirmed. ' : '',
       'Rule source: ', h('a', { href: p.source, target: '_blank', rel: 'noopener' }, p.source)),
@@ -286,9 +342,12 @@ function decisionSection(rows) {
   return h('section', { class: 'card' },
     h('h2', {}, 'Decision'),
     blockers.length
-      ? h('div', {}, h('p', {}, h('strong', {}, 'Approval is not open yet:')),
-        h('ul', { class: 'reasons' }, blockers.map((b) => h('li', { class: 'missing' }, b))))
-      : h('p', { class: 'ok-line' }, 'Every rule passes on verified facts or a recorded override. Approval is open.'),
+      ? h('div', {},
+        h('p', { class: 'waits-on' }, h('strong', {}, 'Approve waits on: '), approvalWaitsOn(state.rules, rows).join(', ')),
+        h('details', {}, h('summary', {}, 'Why, rule by rule'),
+          h('ul', { class: 'reasons' }, blockers.map((b) => h('li', { class: 'missing' }, b
+            .replace('Rests only on what the applicant said: ', 'Not checked yet: '))))))
+      : h('p', { class: 'ok-line' }, 'Every rule passes on checked facts or a recorded override. Approval is open.'),
     h('div', { class: 'outcomes' },
       outcomeButton('approve', 'Approve', blockers.length > 0),
       outcomeButton('notyet', 'Not yet: needs something'),
@@ -313,8 +372,9 @@ function decisionSection(rows) {
 function record(rows) {
   try {
     const last = state.records[state.records.length - 1];
+    const facts = markReceived(state.rules, structuredClone(state.facts), state.caseData.attachments, state.reviews);
     const rec = buildDecision({
-      caseData: state.caseData, rulesVersion: state.rulesVersion, programme: programme(), facts: state.facts, rows,
+      caseData: state.caseData, rulesVersion: state.rulesVersion, programme: programme(), facts, rows,
       outcome: state.outcome, officer: state.officer.trim(), lender: state.lender.trim(), amount: state.amount, needs: state.needs.trim(),
       message: state.message, corrects: last ? last.recordId : null, reviews: state.reviews,
     });
