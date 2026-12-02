@@ -1,7 +1,9 @@
-import { match, lendersFor, documentChecklist, FIT, MAYBE, NO } from './engine.js';
+import { match, lendersFor, documentChecklist, nearMisses, FIT, NO } from './engine.js';
 
 const app = document.getElementById('app');
-const state = { rules: null, step: 0, answers: {} };
+// step -1 is the welcome screen; steps 0..n-1 are questions; n is the results.
+// editing: the person came from the results to change one answer, so they go straight back.
+const state = { rules: null, step: -1, answers: {}, editing: false };
 
 // Appends to the page, skipping the null, undefined and false left by optional parts.
 const add = (...nodes) => app.append(...nodes.flat().filter((n) => n != null && n !== false));
@@ -22,16 +24,35 @@ function h(tag, attrs = {}, ...children) {
   return el;
 }
 
-function formatJMD(n) {
-  return 'J$' + Number(n).toLocaleString('en-JM');
+const results = () => state.rules.questions.length;
+const questionIndex = (field) => state.rules.questions.findIndex((q) => q.id === field);
+
+function goTo(step, editing = false) {
+  state.step = step;
+  state.editing = editing;
+  render();
+}
+
+// After an answer: back to the results when changing one answer, else the next question.
+function advance() {
+  goTo(state.editing ? results() : state.step + 1);
 }
 
 function render() {
   app.replaceChildren();
-  const { questions } = state.rules;
-  if (state.step < questions.length) renderQuestion(questions[state.step]);
+  if (state.step < 0) renderWelcome();
+  else if (state.step < results()) renderQuestion(state.rules.questions[state.step]);
   else renderResults();
   window.scrollTo({ top: 0 });
+}
+
+function renderWelcome() {
+  const w = state.rules.welcome;
+  add(
+    h('h2', {}, w.title),
+    w.lines.map((l) => h('p', {}, l)),
+    h('div', { class: 'nav' }, h('span'), h('button', { class: 'primary', onclick: () => goTo(0) }, w.start)),
+  );
 }
 
 function answered(q) {
@@ -40,18 +61,29 @@ function answered(q) {
   return v !== undefined && v !== '';
 }
 
+function answerLabel(q) {
+  const v = state.answers[q.id];
+  if (q.type === 'multi') {
+    const labels = q.options.filter((o) => (v || []).includes(o.value)).map((o) => o.label);
+    return labels.length ? labels.join(', ') : 'None yet';
+  }
+  const o = q.options.find((x) => x.value === v);
+  return o ? o.label : 'Not answered';
+}
+
 function renderQuestion(q) {
-  const { questions } = state.rules;
-  const pct = Math.round((state.step / questions.length) * 100);
-  const next = h('button', { class: 'primary', disabled: !answered(q), onclick: () => { state.step++; render(); } },
-    state.step === questions.length - 1 ? 'Show me what fits' : 'Next');
+  const n = results();
+  const pct = Math.round((state.step / n) * 100);
+  const last = state.step === n - 1;
+  const next = h('button', { class: 'primary', disabled: !answered(q), onclick: advance },
+    state.editing ? 'Update my results' : last ? 'Show me what fits' : 'Next');
 
   let input;
   if (q.type === 'single') {
     input = h('div', { class: 'options', role: 'group', 'aria-label': q.text },
       q.options.map((o) => h('button', {
         class: 'option', type: 'button', 'aria-pressed': String(state.answers[q.id] === o.value),
-        onclick: () => { state.answers[q.id] = o.value; state.step++; render(); },
+        onclick: () => { state.answers[q.id] = o.value; advance(); },
       }, h('span', {}, o.label, o.hint && h('small', {}, o.hint)))));
   } else if (q.type === 'multi') {
     const held = new Set(state.answers[q.id] || []);
@@ -66,39 +98,41 @@ function renderQuestion(q) {
           },
         }),
         h('span', {}, o.label, o.hint && h('small', {}, o.hint)))));
-  } else if (q.type === 'select') {
-    input = h('select', {
-      'aria-label': q.text,
-      onchange: (e) => { state.answers[q.id] = e.target.value; next.disabled = !e.target.value; },
-    }, h('option', { value: '' }, 'Choose…'),
-    q.options.map((o) => h('option', { value: o.value, selected: state.answers[q.id] === o.value }, o.label)));
   }
+
+  const back = state.editing
+    ? h('button', { class: 'secondary', onclick: () => goTo(n) }, 'Back to my results')
+    : h('button', { class: 'secondary', onclick: () => goTo(state.step - 1) }, 'Back');
 
   add(
     h('div', { class: 'progress', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100 },
       h('span', { style: `width:${pct}%` })),
-    h('p', { class: 'muted' }, `Question ${state.step + 1} of ${questions.length}`),
+    h('p', { class: 'muted' }, state.editing ? 'Changing one answer' : `Question ${state.step + 1} of ${n}`),
     h('h2', {}, q.text),
     q.help && h('p', { class: 'muted' }, q.help),
     input,
-    h('div', { class: 'nav' },
-      state.step > 0 ? h('button', { class: 'secondary', onclick: () => { state.step--; render(); } }, 'Back') : h('span'),
-      q.type === 'single' ? null : next),
+    h('div', { class: 'nav' }, back, q.type === 'single' ? null : next),
   );
+}
+
+function changeButton(field, label = 'Change my answer') {
+  const i = questionIndex(field);
+  if (i < 0) return null;
+  return h('button', { class: 'secondary small', onclick: () => goTo(i, true) }, label);
 }
 
 function programmeCard(m) {
   const p = m.programme;
   const lenders = lendersFor(state.rules, p.id);
   return h('article', { class: 'card' },
-    h('span', { class: `tag ${m.status}` }, m.status === FIT ? 'Fits what you told us' : 'Might fit — check these'),
+    h('span', { class: `tag ${m.status}` }, m.status === FIT ? 'Fits what you told us' : 'Might fit — worth asking'),
     h('h3', {}, p.plainName),
     h('p', { class: 'muted' }, p.name),
     p.notice && h('p', { class: 'notice' }, p.notice),
     h('p', {}, p.what),
     h('ul', { class: 'reasons' },
       m.met.map((c) => h('li', { class: 'ok' }, c.why)),
-      m.unknown.map((c) => h('li', { class: 'check' }, `Check: ${c.why}`))),
+      m.unknown.map((c) => h('li', { class: 'check' }, `To check with the lender: ${c.why.charAt(0).toLowerCase()}${c.why.slice(1)}`))),
     h('dl', { class: 'facts' },
       p.amount && [h('dt', {}, 'How much'), h('dd', {}, p.amount)],
       p.terms && [h('dt', {}, 'Terms'), h('dd', {}, p.terms)],
@@ -106,9 +140,42 @@ function programmeCard(m) {
     lenders.length > 0 && h('div', {},
       h('p', { class: 'muted' }, 'Lenders DBJ names for it:'),
       h('ul', { class: 'lenders' }, lenders.map((l) => h('li', {}, l.name)))),
-    h('p', { class: 'source' }, p.confirmed === false ? 'Details not fully confirmed. ' : '',
+    h('p', { class: 'source' }, p.confirmed === false ? 'Some details not yet confirmed. ' : '',
       'Source: ', h('a', { href: p.source, target: '_blank', rel: 'noopener' }, new URL(p.source).hostname)),
   );
+}
+
+function nearMissCard(m) {
+  const c = m.failed[0];
+  const fix = state.rules.fixes[c.field];
+  return h('article', { class: 'card near' },
+    h('span', { class: 'tag near' }, 'One step away'),
+    h('h3', {}, m.programme.plainName),
+    h('p', { class: 'muted' }, m.programme.name),
+    h('p', {}, c.whyNot || c.why, '.'),
+    fix && h('p', {}, fix),
+    h('div', { class: 'row noprint' }, changeButton(c.field)),
+  );
+}
+
+function resourcesCard() {
+  return h('article', { class: 'card' },
+    h('h3', {}, 'More places to get help'),
+    h('p', { class: 'muted' }, 'Whatever your results, these people can help you take the next step.'),
+    h('ul', { class: 'resources' }, state.rules.resources.map((r) => h('li', {},
+      h('strong', {}, r.name), h('br'), r.what,
+      r.contact && [h('br'), r.contact],
+      ' ', h('a', { href: r.url, target: '_blank', rel: 'noopener' }, 'Learn more')))));
+}
+
+function answersCard() {
+  return h('article', { class: 'card noprint' },
+    h('h3', {}, 'Check your answers'),
+    h('p', { class: 'muted' }, 'If something here is not quite right, change it and your results update straight away.'),
+    h('dl', { class: 'answers' }, state.rules.questions.map((q, i) => [
+      h('dt', {}, q.text),
+      h('dd', {}, answerLabel(q), ' ', h('button', { class: 'link', onclick: () => goTo(i, true) }, 'Change')),
+    ])));
 }
 
 function shareText(good, docs) {
@@ -118,32 +185,46 @@ function shareText(good, docs) {
     lines.push('', 'Documents I still need:');
     for (const d of docs.missing) lines.push(`- ${d.name}`);
   }
-  lines.push('', location.origin);
+  lines.push('', location.origin + location.pathname);
   return lines.join('\n');
 }
 
 function renderResults() {
   const { rules, answers } = state;
-  const results = match(rules, answers);
-  const good = results.filter((m) => m.status !== NO);
-  const notFit = results.filter((m) => m.status === NO);
+  const all = match(rules, answers);
+  const good = all.filter((m) => m.status !== NO);
+  const near = nearMisses(all, rules.nearMissFields);
+  const nearIds = new Set(near.map((m) => m.programme.id));
+  const rest = all.filter((m) => m.status === NO && !nearIds.has(m.programme.id));
   const docs = documentChecklist(rules, good, answers.documents || []);
 
   add(
     h('div', { class: 'progress' }, h('span', { style: 'width:100%' })),
     h('p', { class: 'eyebrow' }, 'Your readiness pack'),
-    h('h2', {}, good.length ? `${good.length} ${good.length === 1 ? 'option' : 'options'} for you` : 'Nothing fits yet — here is why'),
-    h('p', { class: 'muted' }, 'Take this page to the lender. It shows what may fit, why, and what documents to bring.'),
+    good.length
+      ? h('h2', {}, `Good news: ${good.length} ${good.length === 1 ? 'option' : 'options'} to explore`)
+      : h('h2', {}, "Not yet — but here's your way in"),
+    h('p', { class: 'muted' }, good.length
+      ? 'Take this page to the lender. It shows what may fit, why, and what documents to bring.'
+      : "Nothing matched your answers exactly. That's common, and it is not the end of the road: below is what's close, and who can help."),
   );
 
-  for (const m of good) add(programmeCard(m));
+  good.forEach((m) => add(programmeCard(m)));
+
+  if (near.length) {
+    add(
+      h('h2', { class: 'section' }, good.length ? 'Also within reach' : 'Close to a yes'),
+      h('p', { class: 'muted' }, 'Each of these missed on one answer only. If you picked the wrong answer, change it. If not, here is how to get there.'),
+      near.map(nearMissCard),
+    );
+  }
 
   if (good.length) {
     add(h('article', { class: 'card' },
       h('h3', {}, 'Your documents'),
       docs.have.length > 0 && h('ul', { class: 'reasons' }, docs.have.map((d) => h('li', { class: 'ok' }, `${d.name} — you have this`))),
       docs.missing.length > 0 && [
-        h('p', { class: 'muted' }, 'Still to get:'),
+        h('p', { class: 'muted' }, 'Still to get — most are free or quick:'),
         h('ul', { class: 'reasons' }, docs.missing.map((d) => h('li', { class: 'missing' },
           h('strong', {}, d.name), ` — ${d.plain} `, d.how, ' ',
           d.url && h('a', { href: d.url, target: '_blank', rel: 'noopener' }, 'How to get it')))),
@@ -152,17 +233,20 @@ function renderResults() {
     ));
   }
 
-  if (notFit.length) {
+  add(resourcesCard(), answersCard());
+
+  if (rest.length) {
     add(h('details', { class: 'notfit' },
-      h('summary', {}, `Why ${notFit.length} other ${notFit.length === 1 ? 'programme does' : 'programmes do'} not fit right now`),
-      notFit.map((m) => h('div', { class: 'card' },
+      h('summary', {}, `Why ${rest.length} other ${rest.length === 1 ? 'programme does' : 'programmes do'} not fit right now`),
+      rest.map((m) => h('div', { class: 'card' },
         h('h3', {}, m.programme.plainName),
-        h('ul', { class: 'reasons' }, m.failed.map((c) => h('li', { class: 'missing' }, c.whyNot || c.why)))))));
+        h('ul', { class: 'reasons' }, m.failed.map((c) => h('li', { class: 'missing' },
+          c.whyNot || c.why, ' ', changeButton(c.field, 'Change'))))))));
   }
 
   const text = shareText(good, docs);
   add(h('div', { class: 'nav noprint' },
-    h('button', { class: 'secondary', onclick: () => { state.step = 0; state.answers = {}; render(); } }, 'Start again'),
+    h('button', { class: 'secondary', onclick: () => { state.answers = {}; goTo(-1); } }, 'Start again'),
     h('span', {},
       h('a', { class: 'button secondary', href: `https://wa.me/?text=${encodeURIComponent(text)}`, target: '_blank', rel: 'noopener' }, 'Send to WhatsApp'),
       ' ',

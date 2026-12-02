@@ -60,6 +60,15 @@ export function match(rules, answers) {
     .sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.i - b.i);
 }
 
+// Programmes that miss on exactly one answer: the person is one step away, or
+// may have picked the wrong answer. Each carries the question to revisit.
+// fields limits it to answers that can be close; a different need is not a near miss.
+export function nearMisses(results, fields) {
+  return results
+    .filter((m) => m.status === NO && m.failed.length === 1 && (!fields || fields.includes(m.failed[0].field)))
+    .map((m) => ({ ...m, field: m.failed[0].field }));
+}
+
 // Lenders that deliver a programme, those in the person's parish first.
 export function lendersFor(rules, programmeId, parish) {
   return rules.lenders

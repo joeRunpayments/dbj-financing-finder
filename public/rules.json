@@ -4,97 +4,238 @@
     {
       "id": "need",
       "type": "single",
-      "text": "What do you need help with?",
+      "text": "What would help your business most right now?",
       "options": [
-        { "value": "equipment", "label": "Buy machines or equipment", "hint": "Ovens, freezers, sewing machines, processing equipment" },
-        { "value": "tools", "label": "Buy tools", "hint": "Smaller tools for a trade" },
-        { "value": "working", "label": "Stock, supplies or day-to-day running costs" },
-        { "value": "premises", "label": "Build or fix up my shop, factory or space" },
-        { "value": "energy", "label": "Solar, or cut my light bill" },
-        { "value": "farm", "label": "Farming or agro-processing" },
-        { "value": "innovate", "label": "Develop a new product or idea" },
-        { "value": "advice", "label": "Advice and training, not money", "hint": "Business plan, accounts, marketing, getting loan-ready" }
-      ]
+        {
+          "value": "equipment",
+          "label": "Buy machines or equipment",
+          "hint": "Ovens, freezers, sewing machines, processing equipment"
+        },
+        {
+          "value": "tools",
+          "label": "Buy tools",
+          "hint": "Smaller tools for a trade"
+        },
+        {
+          "value": "working",
+          "label": "Stock, supplies or day-to-day running costs"
+        },
+        {
+          "value": "premises",
+          "label": "Build or fix up my shop, factory or space"
+        },
+        {
+          "value": "energy",
+          "label": "Solar, or cut my light bill"
+        },
+        {
+          "value": "farm",
+          "label": "Farming or agro-processing"
+        },
+        {
+          "value": "innovate",
+          "label": "Develop a new product or idea"
+        },
+        {
+          "value": "advice",
+          "label": "Advice and training, not money",
+          "hint": "Business plan, accounts, marketing, getting loan-ready"
+        }
+      ],
+      "help": "Pick the closest one. You can change it later."
     },
     {
       "id": "hurricane",
       "type": "single",
-      "text": "Was your business hurt by Hurricane Melissa?",
+      "text": "Was your business affected by Hurricane Melissa?",
       "options": [
-        { "value": "yes", "label": "Yes" },
-        { "value": "no", "label": "No" }
-      ]
+        {
+          "value": "yes",
+          "label": "Yes, it was affected"
+        },
+        {
+          "value": "no",
+          "label": "No"
+        },
+        {
+          "value": "unsure",
+          "label": "Not sure",
+          "hint": "We'll show you the recovery help so you can check"
+        }
+      ],
+      "help": "Some help is set aside just for businesses hit by the storm."
     },
     {
       "id": "sector",
       "type": "single",
-      "text": "What kind of business is it?",
+      "text": "What does your business do?",
       "options": [
-        { "value": "agriculture", "label": "Farming or fishing" },
-        { "value": "agro", "label": "Agro-processing", "hint": "Turning crops into products: sauces, juices, seasonings" },
-        { "value": "manufacturing", "label": "Making things", "hint": "Baking, furniture, garments, packaging" },
-        { "value": "health", "label": "Health", "hint": "Clinic, pharmacy, lab" },
-        { "value": "creative", "label": "Creative", "hint": "Music, film, fashion design, art" },
-        { "value": "tourism", "label": "Tourism", "hint": "Guest house, tours, craft for visitors" },
-        { "value": "retail", "label": "Shop or distribution" },
-        { "value": "services", "label": "Services or technology", "hint": "Repairs, salon, transport, IT, BPO" }
-      ]
+        {
+          "value": "agriculture",
+          "label": "Farming or fishing"
+        },
+        {
+          "value": "agro",
+          "label": "Agro-processing",
+          "hint": "Turning crops into products: sauces, juices, seasonings"
+        },
+        {
+          "value": "manufacturing",
+          "label": "Making things",
+          "hint": "Baking, furniture, garments, packaging"
+        },
+        {
+          "value": "health",
+          "label": "Health",
+          "hint": "Clinic, pharmacy, lab"
+        },
+        {
+          "value": "creative",
+          "label": "Creative",
+          "hint": "Music, film, fashion design, art"
+        },
+        {
+          "value": "tourism",
+          "label": "Tourism",
+          "hint": "Guest house, tours, craft for visitors"
+        },
+        {
+          "value": "retail",
+          "label": "Shop or distribution"
+        },
+        {
+          "value": "services",
+          "label": "Services or technology",
+          "hint": "Repairs, salon, transport, IT, BPO"
+        }
+      ],
+      "help": "Every kind of business counts, big or small, registered or not yet."
     },
     {
       "id": "amount",
       "type": "single",
-      "text": "About how much do you need?",
+      "text": "Roughly how much would make the difference?",
       "options": [
-        { "value": 0, "label": "Under J$500,000" },
-        { "value": 500000, "label": "J$500,000 to J$5 million" },
-        { "value": 5000000, "label": "J$5 million to J$30 million" },
-        { "value": 30000001, "label": "J$30 million to J$50 million" },
-        { "value": 50000001, "label": "More than J$50 million" },
-        { "value": "unsure", "label": "Not sure yet" }
-      ]
+        {
+          "value": 0,
+          "label": "Under J$500,000"
+        },
+        {
+          "value": 500000,
+          "label": "J$500,000 to J$5 million"
+        },
+        {
+          "value": 5000000,
+          "label": "J$5 million to J$30 million"
+        },
+        {
+          "value": 30000001,
+          "label": "J$30 million to J$50 million"
+        },
+        {
+          "value": 50000001,
+          "label": "More than J$50 million"
+        },
+        {
+          "value": "unsure",
+          "label": "Not sure yet — that's fine"
+        }
+      ],
+      "help": "A best guess is fine. Lenders help you settle the exact amount."
     },
     {
       "id": "years",
       "type": "single",
-      "text": "How long has the business been trading?",
+      "text": "How long have you been in business?",
       "options": [
-        { "value": 0, "label": "Not started yet" },
-        { "value": 0.5, "label": "Less than 1 year" },
-        { "value": 1, "label": "1 to 2 years" },
-        { "value": 2, "label": "More than 2 years" }
+        {
+          "value": 0,
+          "label": "Just getting started",
+          "hint": "Including an idea you're ready to begin"
+        },
+        {
+          "value": 0.5,
+          "label": "Less than a year"
+        },
+        {
+          "value": 1,
+          "label": "1 to 2 years"
+        },
+        {
+          "value": 2,
+          "label": "More than 2 years"
+        }
       ]
     },
     {
       "id": "revenue",
       "type": "single",
-      "text": "About how much does the business sell in a year?",
-      "help": "Your total sales before costs. A rough idea is fine.",
+      "text": "Roughly how much does the business sell in a year?",
+      "help": "Total sales before costs. A best guess is fine; nobody checks this here.",
       "options": [
-        { "value": 0, "label": "Under J$25 million" },
-        { "value": 25000000, "label": "J$25 million to J$100 million" },
-        { "value": 100000000, "label": "J$100 million to J$425 million" },
-        { "value": 425000001, "label": "More than J$425 million" },
-        { "value": "unsure", "label": "Not sure" }
+        {
+          "value": 0,
+          "label": "Under J$25 million"
+        },
+        {
+          "value": 25000000,
+          "label": "J$25 million to J$100 million"
+        },
+        {
+          "value": 100000000,
+          "label": "J$100 million to J$425 million"
+        },
+        {
+          "value": 425000001,
+          "label": "More than J$425 million"
+        },
+        {
+          "value": "unsure",
+          "label": "Not sure — that's fine"
+        }
       ]
     },
     {
       "id": "documents",
       "type": "multi",
-      "text": "Which of these do you already have?",
-      "help": "Tick all that apply. None is fine — we will tell you how to get each one.",
+      "text": "Which of these do you have already?",
+      "help": "Most people don't have all of these yet. Tick what you have, and we'll show you how to get the rest.",
       "options": [
-        { "value": "id", "label": "Government photo ID" },
-        { "value": "trn", "label": "TRN (Taxpayer Registration Number)" },
-        { "value": "registration", "label": "Business registered with the Companies Office (COJ)" },
-        { "value": "tcc", "label": "Tax Compliance Certificate (TCC), still valid" },
-        { "value": "financials", "label": "Records of sales, or financial statements" },
-        { "value": "bankStatements", "label": "Business bank statements" },
-        { "value": "businessPlan", "label": "A written business plan" },
-        { "value": "rada", "label": "RADA farmer registration" }
+        {
+          "value": "id",
+          "label": "Government photo ID"
+        },
+        {
+          "value": "trn",
+          "label": "TRN (Taxpayer Registration Number)"
+        },
+        {
+          "value": "registration",
+          "label": "Business registered with the Companies Office (COJ)"
+        },
+        {
+          "value": "tcc",
+          "label": "Tax Compliance Certificate (TCC), still valid"
+        },
+        {
+          "value": "financials",
+          "label": "Records of sales, or financial statements"
+        },
+        {
+          "value": "bankStatements",
+          "label": "Business bank statements"
+        },
+        {
+          "value": "businessPlan",
+          "label": "A written business plan"
+        },
+        {
+          "value": "rada",
+          "label": "RADA farmer registration"
+        }
       ]
     }
   ],
-
   "documents": {
     "id": {
       "name": "Government photo ID",
@@ -150,7 +291,6 @@
       "how": "Photos, repair estimates, insurance claims or lost-sales records. Ask the lender what they accept: detailed guidelines were still to come when this was written."
     }
   },
-
   "programmes": [
     {
       "id": "m5-recovery",
@@ -161,10 +301,30 @@
       "terms": "8% fixed (DBJ's page says for 3 years), up to 10 years. The lender may also offer 80-90% collateral support.",
       "route": "Apply at a bank, credit union or microfinance lender that offers DBJ financing.",
       "conditions": [
-        { "field": "hurricane", "op": "eq", "value": "yes", "why": "Your business was hurt by Hurricane Melissa", "whyNot": "This loan is only for businesses hurt by Hurricane Melissa" },
-        { "field": "amount", "op": "lte", "value": 50000000, "why": "What you need is within the J$50 million limit", "whyNot": "You need more than the J$50 million limit" }
+        {
+          "field": "hurricane",
+          "op": "eq",
+          "value": "yes",
+          "why": "Your business was hurt by Hurricane Melissa",
+          "whyNot": "This loan is only for businesses hurt by Hurricane Melissa"
+        },
+        {
+          "field": "amount",
+          "op": "lte",
+          "value": 50000000,
+          "why": "What you need is within the J$50 million limit",
+          "whyNot": "You need more than the J$50 million limit"
+        }
       ],
-      "documents": ["id", "trn", "registration", "tcc", "financials", "bankStatements", "damage"],
+      "documents": [
+        "id",
+        "trn",
+        "registration",
+        "tcc",
+        "financials",
+        "bankStatements",
+        "damage"
+      ],
       "confirmed": false,
       "source": "https://dbankjm.com/m5-recovery/"
     },
@@ -177,12 +337,48 @@
       "terms": "8% fixed for 5 years, up to 10 years to repay, and up to 12 months before you start repaying the loan amount.",
       "route": "Ask your business banker at a participating bank. DBJ WhatsApp: +1 876 371 3830.",
       "conditions": [
-        { "field": "need", "op": "eq", "value": "equipment", "why": "You need equipment or machinery", "whyNot": "This loan is mainly for equipment or machinery" },
-        { "field": "sector", "op": "in", "value": ["manufacturing", "agro", "health", "creative"], "why": "Your business is in a sector ORBIT covers", "whyNot": "ORBIT covers manufacturing, agro-processing, health and creative businesses" },
-        { "field": "revenue", "op": "lte", "value": 425000000, "why": "Your sales are under J$425 million a year", "whyNot": "ORBIT is for businesses selling under J$425 million a year" },
-        { "field": "amount", "op": "lte", "value": 30000000, "why": "What you need is within the J$30 million limit", "whyNot": "You need more than the J$30 million limit" }
+        {
+          "field": "need",
+          "op": "eq",
+          "value": "equipment",
+          "why": "You need equipment or machinery",
+          "whyNot": "This loan is mainly for equipment or machinery"
+        },
+        {
+          "field": "sector",
+          "op": "in",
+          "value": [
+            "manufacturing",
+            "agro",
+            "health",
+            "creative"
+          ],
+          "why": "Your business is in a sector ORBIT covers",
+          "whyNot": "ORBIT covers manufacturing, agro-processing, health and creative businesses"
+        },
+        {
+          "field": "revenue",
+          "op": "lte",
+          "value": 425000000,
+          "why": "Your sales are under J$425 million a year",
+          "whyNot": "ORBIT is for businesses selling under J$425 million a year"
+        },
+        {
+          "field": "amount",
+          "op": "lte",
+          "value": 30000000,
+          "why": "What you need is within the J$30 million limit",
+          "whyNot": "You need more than the J$30 million limit"
+        }
       ],
-      "documents": ["id", "trn", "registration", "tcc", "financials", "bankStatements"],
+      "documents": [
+        "id",
+        "trn",
+        "registration",
+        "tcc",
+        "financials",
+        "bankStatements"
+      ],
       "confirmed": true,
       "source": "https://dbankjm.com/orbit/"
     },
@@ -195,10 +391,41 @@
       "terms": "Up to 10 years, with 1 year before you start repaying. Interest rate not published.",
       "route": "Apply at a bank, credit union or microfinance lender that offers DBJ financing. The Agro Investment Corporation can help you prepare.",
       "conditions": [
-        { "field": "sector", "op": "in", "value": ["agriculture", "agro"], "why": "You farm or process farm products", "whyNot": "This loan is for farming and agro-processing" },
-        { "field": "amount", "op": "lte", "value": 40000000, "why": "What you need is within the J$40 million limit", "whyNot": "You need more than the J$40 million limit" }
+        {
+          "field": "need",
+          "op": "notIn",
+          "value": [
+            "advice"
+          ],
+          "why": "You need financing",
+          "whyNot": "This is a loan, and you asked for advice rather than money"
+        },
+        {
+          "field": "sector",
+          "op": "in",
+          "value": [
+            "agriculture",
+            "agro"
+          ],
+          "why": "You farm or process farm products",
+          "whyNot": "This loan is for farming and agro-processing"
+        },
+        {
+          "field": "amount",
+          "op": "lte",
+          "value": 40000000,
+          "why": "What you need is within the J$40 million limit",
+          "whyNot": "You need more than the J$40 million limit"
+        }
       ],
-      "documents": ["id", "trn", "rada", "tcc", "financials", "bankStatements"],
+      "documents": [
+        "id",
+        "trn",
+        "rada",
+        "tcc",
+        "financials",
+        "bankStatements"
+      ],
       "confirmed": false,
       "source": "https://dbankjm.com/the-dbj-agribiz-programme/"
     },
@@ -211,10 +438,29 @@
       "terms": "8%, up to 10 years.",
       "route": "Fill in DBJ's online energy loan form; a banker or DBJ representative contacts you. DBJ: (876) 929-4000.",
       "conditions": [
-        { "field": "need", "op": "eq", "value": "energy", "why": "You want solar or to cut your light bill", "whyNot": "This loan is for solar and energy saving" },
-        { "field": "amount", "op": "lte", "value": 50000000, "why": "What you need is within the J$50 million limit", "whyNot": "You need more than the J$50 million limit" }
+        {
+          "field": "need",
+          "op": "eq",
+          "value": "energy",
+          "why": "You want solar or to cut your light bill",
+          "whyNot": "This loan is for solar and energy saving"
+        },
+        {
+          "field": "amount",
+          "op": "lte",
+          "value": 50000000,
+          "why": "What you need is within the J$50 million limit",
+          "whyNot": "You need more than the J$50 million limit"
+        }
       ],
-      "documents": ["id", "trn", "registration", "tcc", "financials", "bankStatements"],
+      "documents": [
+        "id",
+        "trn",
+        "registration",
+        "tcc",
+        "financials",
+        "bankStatements"
+      ],
       "confirmed": false,
       "source": "https://dbankjm.com/dbj-energy-loan/"
     },
@@ -227,10 +473,26 @@
       "terms": "A decision usually within 5 days; the audit takes about 40 days.",
       "route": "Apply directly to DBJ online.",
       "conditions": [
-        { "field": "need", "op": "eq", "value": "energy", "why": "You want to cut your energy costs", "whyNot": "This grant is for energy audits" },
-        { "field": "revenue", "op": "lte", "value": 425000000, "why": "Your sales are under J$425 million a year", "whyNot": "This grant is for businesses selling under J$425 million a year" }
+        {
+          "field": "need",
+          "op": "eq",
+          "value": "energy",
+          "why": "You want to cut your energy costs",
+          "whyNot": "This grant is for energy audits"
+        },
+        {
+          "field": "revenue",
+          "op": "lte",
+          "value": 425000000,
+          "why": "Your sales are under J$425 million a year",
+          "whyNot": "This grant is for businesses selling under J$425 million a year"
+        }
       ],
-      "documents": ["id", "trn", "registration"],
+      "documents": [
+        "id",
+        "trn",
+        "registration"
+      ],
       "confirmed": false,
       "source": "https://dbankjm.com/energy-audit-grant-programme/"
     },
@@ -242,10 +504,28 @@
       "amount": "Up to J$500,000",
       "route": "Apply at a DBJ finance partner.",
       "conditions": [
-        { "field": "need", "op": "in", "value": ["tools", "equipment"], "why": "You need tools or equipment", "whyNot": "This loan is for tools" },
-        { "field": "amount", "op": "lte", "value": 0, "why": "What you need is under J$500,000", "whyNot": "This loan is for amounts under J$500,000" }
+        {
+          "field": "need",
+          "op": "in",
+          "value": [
+            "tools",
+            "equipment"
+          ],
+          "why": "You need tools or equipment",
+          "whyNot": "This loan is for tools"
+        },
+        {
+          "field": "amount",
+          "op": "lte",
+          "value": 0,
+          "why": "What you need is under J$500,000",
+          "whyNot": "This loan is for amounts under J$500,000"
+        }
       ],
-      "documents": ["id", "trn"],
+      "documents": [
+        "id",
+        "trn"
+      ],
       "confirmed": false,
       "source": "https://www.dbankjm.com"
     },
@@ -258,10 +538,34 @@
       "terms": "Up to 10 years, with up to 2 years before you start repaying. Interest rate not published.",
       "route": "Apply at a bank, credit union or microfinance lender that offers DBJ financing.",
       "conditions": [
-        { "field": "need", "op": "in", "value": ["equipment", "premises", "working"], "why": "You need money to invest in the business", "whyNot": "This loan is for equipment, buildings and investment" },
-        { "field": "amount", "op": "lte", "value": 30000000, "why": "What you need is within the J$30 million limit", "whyNot": "You need more than the J$30 million limit" }
+        {
+          "field": "need",
+          "op": "in",
+          "value": [
+            "equipment",
+            "premises",
+            "working"
+          ],
+          "why": "You need money to invest in the business",
+          "whyNot": "This loan is for equipment, buildings and investment"
+        },
+        {
+          "field": "amount",
+          "op": "lte",
+          "value": 30000000,
+          "why": "What you need is within the J$30 million limit",
+          "whyNot": "You need more than the J$30 million limit"
+        }
       ],
-      "documents": ["id", "trn", "registration", "tcc", "financials", "bankStatements", "businessPlan"],
+      "documents": [
+        "id",
+        "trn",
+        "registration",
+        "tcc",
+        "financials",
+        "bankStatements",
+        "businessPlan"
+      ],
       "confirmed": false,
       "source": "https://dbankjm.com/loan-products/"
     },
@@ -274,10 +578,36 @@
       "terms": "Rate and term set with the lender. 1% commitment fee plus GCT.",
       "route": "Apply at a bank, credit union or microfinance lender that offers DBJ financing.",
       "conditions": [
-        { "field": "need", "op": "in", "value": ["equipment", "working", "premises", "farm", "energy"], "why": "What you need it for is something this loan covers", "whyNot": "This loan is for equipment, buildings, working capital and farming" },
-        { "field": "revenue", "op": "lte", "value": 425000000, "why": "Your sales are under J$425 million a year", "whyNot": "DBJ's small business loans are for businesses selling under J$425 million a year" }
+        {
+          "field": "need",
+          "op": "in",
+          "value": [
+            "equipment",
+            "working",
+            "premises",
+            "farm",
+            "energy"
+          ],
+          "why": "What you need it for is something this loan covers",
+          "whyNot": "This loan is for equipment, buildings, working capital and farming"
+        },
+        {
+          "field": "revenue",
+          "op": "lte",
+          "value": 425000000,
+          "why": "Your sales are under J$425 million a year",
+          "whyNot": "DBJ's small business loans are for businesses selling under J$425 million a year"
+        }
       ],
-      "documents": ["id", "trn", "registration", "tcc", "financials", "bankStatements", "collateral"],
+      "documents": [
+        "id",
+        "trn",
+        "registration",
+        "tcc",
+        "financials",
+        "bankStatements",
+        "collateral"
+      ],
       "confirmed": false,
       "source": "https://dbankjm.com/loans/"
     },
@@ -287,14 +617,37 @@
       "plainName": "Help if you are short on collateral",
       "what": "Not a loan: DBJ guarantees part of your loan so the lender asks for less collateral. The lender applies for it on your behalf.",
       "amount": "Guarantees up to J$5M (start-ups), J$10M (small) or J$30M (general)",
-      "terms": "Covers 80-90% of the loan. Annual fee of 2% plus GCT on the guaranteed amount.",
+      "terms": "Covers 80-90% of the loan. Annual fee of 2% plus GCT on the guaranteed amount. From 12 months of trading you can get the start-up guarantee (up to J$5M); the small and general guarantees need 24 months and a satisfactory credit history.",
       "route": "Ask your lender to apply for a DBJ CEF guarantee when you apply for the loan.",
       "conditions": [
-        { "field": "need", "op": "notIn", "value": ["advice"], "why": "You are applying for a loan", "whyNot": "This guarantee sits on top of a loan" },
-        { "field": "years", "op": "gte", "value": 1, "why": "You have been trading more than 12 months", "whyNot": "The guarantee needs at least 12 months of trading" },
-        { "field": "revenue", "op": "lte", "value": 425000000, "why": "Your sales are under J$425 million a year", "whyNot": "The guarantee is for businesses selling under J$425 million a year" }
+        {
+          "field": "need",
+          "op": "notIn",
+          "value": [
+            "advice"
+          ],
+          "why": "You are applying for a loan",
+          "whyNot": "This guarantee sits on top of a loan"
+        },
+        {
+          "field": "years",
+          "op": "gte",
+          "value": 1,
+          "why": "You have been trading at least 12 months (24 months opens the larger guarantees)",
+          "whyNot": "The guarantee needs at least 12 months of trading"
+        },
+        {
+          "field": "revenue",
+          "op": "lte",
+          "value": 425000000,
+          "why": "Your sales are under J$425 million a year",
+          "whyNot": "The guarantee is for businesses selling under J$425 million a year"
+        }
       ],
-      "documents": ["financials", "bankStatements"],
+      "documents": [
+        "financials",
+        "bankStatements"
+      ],
       "confirmed": true,
       "source": "https://dbankjm.com/cef/"
     },
@@ -307,10 +660,33 @@
       "amount": "Grant up to J$800,000 at the Small tier",
       "route": "Apply directly online at dbjgemini.com. Phone 1-876-929-5161.",
       "conditions": [
-        { "field": "need", "op": "in", "value": ["advice", "working", "equipment", "innovate", "premises"], "why": "You want to grow the business or get loan-ready", "whyNot": "GEMINI+ is for getting loan-ready and growing" },
-        { "field": "revenue", "op": "lte", "value": 425000000, "why": "Your sales are under J$425 million a year", "whyNot": "GEMINI+ is for small and medium businesses" }
+        {
+          "field": "need",
+          "op": "in",
+          "value": [
+            "advice",
+            "working",
+            "equipment",
+            "innovate",
+            "premises"
+          ],
+          "why": "You want to grow the business or get loan-ready",
+          "whyNot": "GEMINI+ is for getting loan-ready and growing"
+        },
+        {
+          "field": "revenue",
+          "op": "lte",
+          "value": 425000000,
+          "why": "Your sales are under J$425 million a year",
+          "whyNot": "GEMINI+ is for small and medium businesses"
+        }
       ],
-      "documents": ["id", "registration", "tcc", "financials"],
+      "documents": [
+        "id",
+        "registration",
+        "tcc",
+        "financials"
+      ],
       "confirmed": true,
       "source": "https://www.dbjgemini.com/"
     },
@@ -323,9 +699,20 @@
       "amount": "Up to J$4 million or 70% of the project cost (DBJ's grants page; an older notice says J$7 million)",
       "route": "Apply through a Business Service Intermediary listed on thinkbigee.com. Email thinkbigee@dbankjm.com.",
       "conditions": [
-        { "field": "need", "op": "eq", "value": "innovate", "why": "You are developing a new product or idea", "whyNot": "This grant is for innovation" }
+        {
+          "field": "need",
+          "op": "eq",
+          "value": "innovate",
+          "why": "You are developing a new product or idea",
+          "whyNot": "This grant is for innovation"
+        }
       ],
-      "documents": ["id", "trn", "registration", "businessPlan"],
+      "documents": [
+        "id",
+        "trn",
+        "registration",
+        "businessPlan"
+      ],
       "confirmed": false,
       "source": "https://dbankjm.com/grants-4/"
     },
@@ -338,19 +725,110 @@
       "amount": "DBJ pays the voucher value or 70% of the cost, whichever is lower (J$200,000 cap reported in 2020)",
       "route": "Through an approved Business Development Organisation.",
       "conditions": [
-        { "field": "need", "op": "eq", "value": "advice", "why": "You want advice or training", "whyNot": "This voucher is for business advice" },
-        { "field": "documents", "op": "has", "value": "registration", "why": "Your business is registered with COJ", "whyNot": "The voucher needs the business registered with the Companies Office" }
+        {
+          "field": "need",
+          "op": "eq",
+          "value": "advice",
+          "why": "You want advice or training",
+          "whyNot": "This voucher is for business advice"
+        },
+        {
+          "field": "documents",
+          "op": "has",
+          "value": "registration",
+          "why": "Your business is registered with COJ",
+          "whyNot": "The voucher needs the business registered with the Companies Office"
+        }
       ],
-      "documents": ["id", "trn", "registration"],
+      "documents": [
+        "id",
+        "trn",
+        "registration"
+      ],
       "confirmed": false,
       "source": "https://www.pressreader.com/jamaica/jamaica-gleaner/20200602/281638192424782"
     }
   ],
-
   "lenders": [
-    { "name": "JN Bank", "type": "bank", "programmes": ["orbit"], "confirmed": true },
-    { "name": "JMMB Bank", "type": "bank", "programmes": ["orbit"], "confirmed": true },
-    { "name": "First Global Bank", "type": "bank", "programmes": ["orbit"], "confirmed": true },
-    { "name": "NCB", "type": "bank", "programmes": ["orbit"], "confirmed": true }
+    {
+      "name": "JN Bank",
+      "type": "bank",
+      "programmes": [
+        "orbit"
+      ],
+      "confirmed": true
+    },
+    {
+      "name": "JMMB Bank",
+      "type": "bank",
+      "programmes": [
+        "orbit"
+      ],
+      "confirmed": true
+    },
+    {
+      "name": "First Global Bank",
+      "type": "bank",
+      "programmes": [
+        "orbit"
+      ],
+      "confirmed": true
+    },
+    {
+      "name": "NCB",
+      "type": "bank",
+      "programmes": [
+        "orbit"
+      ],
+      "confirmed": true
+    }
+  ],
+  "welcome": {
+    "title": "Let's find the help that's open to you",
+    "lines": [
+      "Seven quick questions, about two minutes. Most have a \"not sure\" answer, and that's fine.",
+      "We don't ask your name, we save nothing, and it doesn't touch your credit.",
+      "At the end you get a page to take to a lender: what fits, why, and the documents to bring. If something doesn't fit yet, we'll show you how to get there."
+    ],
+    "start": "Let's begin"
+  },
+  "fixes": {
+    "hurricane": "If the storm did affect you, change this answer.",
+    "sector": "If your business also does this kind of work, change this answer — many businesses do more than one thing.",
+    "need": "If you could also use this kind of help, change this answer.",
+    "amount": "A smaller first loan may fit. Many people borrow in stages.",
+    "years": "Keep trading and keep records of your sales: this opens up once you reach the time shown. GEMINI+ and JBDC help businesses in the meantime.",
+    "revenue": "Larger businesses can still talk to their bank about DBJ financing directly.",
+    "documents": "This is quick to fix — see how to get it below."
+  },
+  "resources": [
+    {
+      "name": "Talk to DBJ directly",
+      "what": "Ask which programme fits and which lenders offer it near you.",
+      "contact": "Phone (876) 929-4000 · info@dbankjm.com · WhatsApp +1 876 371 3830",
+      "url": "https://dbankjm.com/how-to-apply/"
+    },
+    {
+      "name": "Jamaica Business Development Corporation (JBDC)",
+      "what": "Free and low-cost help to start or grow: business advice, training, product development, and getting ready for a loan. It also runs DBJ's GEMINI grant support.",
+      "url": "https://jis.gov.jm/msmes-encouraged-to-utilise-jbdcs-suite-of-business-development-programmes-and-services/"
+    },
+    {
+      "name": "BizBoost loan (Ministry of Industry, Investment and Commerce)",
+      "what": "A government small business loan. A Tax Compliance Certificate is needed only for loans of J$2 million and over.",
+      "url": "https://www.miic.gov.jm/msme-initiatives/bizboost-loan"
+    },
+    {
+      "name": "Your credit union or a microfinance lender",
+      "what": "Many offer smaller loans with fewer documents. Ask whether they are accredited by DBJ.",
+      "url": "https://dbankjm.com/how-to-apply/"
+    }
+  ],
+  "nearMissFields": [
+    "sector",
+    "amount",
+    "years",
+    "revenue",
+    "documents"
   ]
 }

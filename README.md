@@ -6,6 +6,31 @@ gets a readiness pack: which DBJ programmes fit and why, which ones don't and
 why, where to apply, and which documents they have and still need, with how to
 get each one. They can print it or send it on WhatsApp.
 
+## When something doesn't fit
+
+No one leaves with a bare "no":
+
+1. **Close to a yes.** A programme that missed on exactly one answer is shown
+   as "one step away", with how to get there and a "Change my answer" button
+   in case the person picked the wrong one. Only answers that can genuinely
+   be close count (kind of business, amount, time trading, sales,
+   documents). A different need, or saying the hurricane hit you when it
+   didn't, is never offered as a fix.
+2. **Check your answers.** Every answer is listed with a Change link; the
+   results update straight away.
+3. **More places to get help.** DBJ directly, JBDC, the government BizBoost
+   loan, and credit unions or microfinance lenders, on every results page.
+
+The questions are worded to welcome: a "not sure" on most of them, "a best
+guess is fine", and a promise up front that nothing is saved and nobody's
+credit is touched.
+
+## What comes next
+
+[`docs/underwriting-and-vetting.md`](docs/underwriting-and-vetting.md):
+how a readiness pack reaches a loan officer and DBJ, how it is vetted, and a
+one-day build slice for the officer's screen.
+
 ## How it decides
 
 Eligibility is decided by rules held as data in
@@ -21,7 +46,7 @@ file is the part DBJ would own and keep true.
 npm start
 ```
 
-Then open http://localhost:4173. No dependencies.
+Then open http://localhost:4173. No dependencies. To publish or update the GitHub demo, the repo owner runs `sh scripts/publish.sh`.
 
 ```bash
 npm test

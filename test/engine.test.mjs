@@ -99,3 +99,31 @@ test('the document checklist splits held from missing and skips non-matches', ()
 test('an unknown operator fails loudly rather than matching', () => {
   assert.throws(() => evaluate({ conditions: [{ field: 'need', op: 'like', value: 'x' }] }, baker), /Unknown operator/);
 });
+
+test('near misses are programmes that missed on exactly one answer', async () => {
+  const { nearMisses } = await import('../public/engine.js');
+  const retailer = { ...baker, sector: 'retail' };
+  const near = nearMisses(match(rules, retailer));
+  const orbit = near.find((m) => m.programme.id === 'orbit');
+  assert.ok(orbit, 'ORBIT missed only on sector');
+  assert.equal(orbit.field, 'sector');
+  for (const m of near) assert.equal(m.failed.length, 1);
+});
+
+test('every field a rule can fail on has a plain-language fix', () => {
+  for (const p of rules.programmes) for (const c of p.conditions) assert.ok(rules.fixes[c.field], `no fix text for ${c.field}`);
+});
+
+test('every resource has a link', () => {
+  for (const r of rules.resources) assert.match(r.url, /^https:\/\//);
+});
+
+test('a hurricane "not sure" shows recovery as a might-fit', () => {
+  assert.equal(statusOf({ ...baker, hurricane: 'unsure' }, 'm5-recovery'), MAYBE);
+});
+
+test('a different need or no hurricane damage is never offered as one step away', async () => {
+  const { nearMisses } = await import('../public/engine.js');
+  const near = nearMisses(match(rules, { ...baker, sector: 'retail' }), rules.nearMissFields);
+  assert.deepEqual(near.map((m) => m.programme.id).sort(), ['agribiz', 'orbit', 'tool-loan']);
+});

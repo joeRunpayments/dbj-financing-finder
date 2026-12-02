@@ -94,6 +94,17 @@ select {
 .reasons li.ok::before { content: "✓"; color: var(--ok); }
 .reasons li.check::before { content: "?"; color: var(--warn); }
 .reasons li.missing::before { content: "○"; color: var(--warn); }
+.tag.near { background: var(--accent); color: var(--accent-ink); }
+.card.near { border: 2px dashed var(--line); }
+h2.section { margin-top: 28px; }
+.row { margin-top: 8px; }
+button.small { padding: 8px 16px; font-size: 15px; }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
+.answers { display: grid; gap: 2px 0; margin: 10px 0 0; font-size: 16px; }
+.answers dt { color: var(--muted); margin-top: 8px; }
+.answers dd { margin: 0; }
+.resources { padding-left: 20px; margin: 10px 0 0; font-size: 16px; }
+.resources li { margin: 0 0 12px; }
 .notice { border-left: 4px solid var(--warn); padding: 4px 0 4px 12px; font-weight: 600; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 0; font-size: 16px; }
 .facts dt { color: var(--muted); }
