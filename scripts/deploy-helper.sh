@@ -83,6 +83,19 @@ if [ -z "$URL" ] || [ "$URL" = None ]; then
   aws lambda add-permission --function-name "$NAME" --statement-id public-url --action lambda:InvokeFunctionUrl \
     --principal '*' --function-url-auth-type NONE --region "$REGION" >/dev/null
 fi
+# Since late 2025 a public URL also needs lambda:InvokeFunction. Scoped to the URL
+# where this CLI knows how; otherwise unscoped, which is safe enough here because
+# the helper refuses any call that does not come from the finder's own pages.
+if ! aws lambda get-policy --function-name "$NAME" --region "$REGION" --query Policy --output text 2>/dev/null | grep -q '"public-invoke"'; then
+  if aws lambda add-permission help 2>/dev/null | grep -q invoked-via-function-url; then
+    aws lambda add-permission --function-name "$NAME" --statement-id public-invoke --action lambda:InvokeFunction \
+      --principal '*' --invoked-via-function-url --region "$REGION" >/dev/null
+  else
+    echo "This AWS CLI is too old to scope InvokeFunction to the URL; granting it unscoped."
+    aws lambda add-permission --function-name "$NAME" --statement-id public-invoke --action lambda:InvokeFunction \
+      --principal '*' --region "$REGION" >/dev/null
+  fi
+fi
 
 # ---------- a cost ceiling: at most 5 at once (skipped if the account cannot reserve) ----------
 aws lambda put-function-concurrency --function-name "$NAME" --reserved-concurrent-executions 5 --region "$REGION" >/dev/null 2>&1 \
