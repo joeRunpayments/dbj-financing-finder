@@ -203,3 +203,25 @@ button.link { min-height: 0; padding: 6px 2px; }
 .privacy .lead { font-size: 20px; margin: 18px 0 6px; }
 .privacy ol { padding-left: 22px; margin: 8px 0 0; }
 .privacy li { margin: 6px 0; }
+
+/* ---------- rules desk ---------- */
+.tabs { display: flex; gap: 8px; margin: 16px 0 4px; }
+.tab { font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 99px; border: 2px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.tab.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.rules-list { padding-left: 22px; }
+.rules-list > li { margin: 14px 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.rules-list p { margin: 0 0 6px; }
+label.inline { display: inline-flex; gap: 8px; align-items: center; font-size: 15px; }
+label.inline input { width: 180px; }
+.impact .big, .headline .big { font-size: 20px; }
+.examples { font-size: 15px; padding-left: 20px; }
+table.bars { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.bars th, table.bars td { text-align: left; padding: 6px 8px 6px 0; vertical-align: middle; border-top: 1px solid var(--line); }
+table.bars thead th { border-top: 0; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+table.bars tbody th { font-weight: 500; width: 46%; }
+table.bars td.n { white-space: nowrap; width: 1%; padding-right: 14px; font-variant-numeric: tabular-nums; }
+table.bars td.barcell { width: 40%; }
+.bar { display: block; height: 10px; background: var(--accent); border-radius: 0 4px 4px 0; }
+table.bars tbody tr:hover th, table.bars tbody tr:hover td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+@media (max-width: 600px) { table.bars td.barcell { display: none; } }
+.purpose { display: inline-block; margin-left: 8px; font-size: 13px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 10px; }

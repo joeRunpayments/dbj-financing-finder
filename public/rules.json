@@ -306,7 +306,8 @@
           "op": "eq",
           "value": "yes",
           "why": "Your business was hurt by Hurricane Melissa",
-          "whyNot": "This loan is only for businesses hurt by Hurricane Melissa"
+          "whyNot": "This loan is only for businesses hurt by Hurricane Melissa",
+          "purpose": true
         },
         {
           "field": "amount",
@@ -342,7 +343,8 @@
           "op": "eq",
           "value": "equipment",
           "why": "You need equipment or machinery",
-          "whyNot": "This loan is mainly for equipment or machinery"
+          "whyNot": "This loan is mainly for equipment or machinery",
+          "purpose": true
         },
         {
           "field": "sector",
@@ -408,7 +410,8 @@
             "agro"
           ],
           "why": "You farm or process farm products",
-          "whyNot": "This loan is for farming and agro-processing"
+          "whyNot": "This loan is for farming and agro-processing",
+          "purpose": true
         },
         {
           "field": "amount",
@@ -443,7 +446,8 @@
           "op": "eq",
           "value": "energy",
           "why": "You want solar or to cut your light bill",
-          "whyNot": "This loan is for solar and energy saving"
+          "whyNot": "This loan is for solar and energy saving",
+          "purpose": true
         },
         {
           "field": "amount",
@@ -478,7 +482,8 @@
           "op": "eq",
           "value": "energy",
           "why": "You want to cut your energy costs",
-          "whyNot": "This grant is for energy audits"
+          "whyNot": "This grant is for energy audits",
+          "purpose": true
         },
         {
           "field": "revenue",
@@ -512,7 +517,8 @@
             "equipment"
           ],
           "why": "You need tools or equipment",
-          "whyNot": "This loan is for tools"
+          "whyNot": "This loan is for tools",
+          "purpose": true
         },
         {
           "field": "amount",
@@ -547,7 +553,8 @@
             "working"
           ],
           "why": "You need money to invest in the business",
-          "whyNot": "This loan is for equipment, buildings and investment"
+          "whyNot": "This loan is for equipment, buildings and investment",
+          "purpose": true
         },
         {
           "field": "amount",
@@ -589,7 +596,8 @@
             "energy"
           ],
           "why": "What you need it for is something this loan covers",
-          "whyNot": "This loan is for equipment, buildings, working capital and farming"
+          "whyNot": "This loan is for equipment, buildings, working capital and farming",
+          "purpose": true
         },
         {
           "field": "revenue",
@@ -627,7 +635,8 @@
             "advice"
           ],
           "why": "You are applying for a loan",
-          "whyNot": "This guarantee sits on top of a loan"
+          "whyNot": "This guarantee sits on top of a loan",
+          "purpose": true
         },
         {
           "field": "years",
@@ -671,7 +680,8 @@
             "premises"
           ],
           "why": "You want to grow the business or get loan-ready",
-          "whyNot": "GEMINI+ is for getting loan-ready and growing"
+          "whyNot": "GEMINI+ is for getting loan-ready and growing",
+          "purpose": true
         },
         {
           "field": "revenue",
@@ -704,7 +714,8 @@
           "op": "eq",
           "value": "innovate",
           "why": "You are developing a new product or idea",
-          "whyNot": "This grant is for innovation"
+          "whyNot": "This grant is for innovation",
+          "purpose": true
         }
       ],
       "documents": [
@@ -730,7 +741,8 @@
           "op": "eq",
           "value": "advice",
           "why": "You want advice or training",
-          "whyNot": "This voucher is for business advice"
+          "whyNot": "This voucher is for business advice",
+          "purpose": true
         },
         {
           "field": "documents",

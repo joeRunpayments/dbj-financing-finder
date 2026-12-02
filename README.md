@@ -136,6 +136,30 @@ Then open http://localhost:4173. No dependencies. To publish or update the GitHu
 npm test
 ```
 
+## DBJ's side: the rules desk
+
+[`desk.html`](public/desk.html) ("For DBJ" in the footer) is where DBJ owns
+the rules.
+
+1. **Every rule in plain words**, with the words applicants see when they
+   pass or fail it. The rule that says what a programme is for is marked
+   ("What this programme is for"), separate from the gates.
+2. **Change a rule and see whom it reaches before it goes live.** The desk
+   runs the change against every combination of answers the seven questions
+   allow (46,080) and says how many it opens to or shuts out, with distinct
+   examples. Raising ORBIT's cap from J$30M to J$50M opens it to 384 more
+   combinations and shuts out none. A save downloads a new `rules.json` to
+   publish; every case and decision names the rules fingerprint it was made
+   under, so a change never silently rewrites an old decision.
+3. **What people need.** Drop in case files and decision records (both hold
+   no names; the page keeps counts only): what people ask for, whom each
+   programme reaches, which rule shuts out the most people who otherwise fit,
+   which rules officers override, and why documents are rejected. A
+   programme's purpose rule (a farming loan's "for farming") is its scope,
+   not a barrier, so it is never counted as shutting people out. A made-up
+   demo set (400 seeded, randomly generated applicants) is labelled as
+   made-up on screen.
+
 ## Decisions
 
 1. **No account before submitting; an account after** (ruled by Joe,

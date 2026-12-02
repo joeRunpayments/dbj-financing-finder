@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DBJ Rules Desk</title>
+  <meta name="description" content="DBJ reads and changes the Financing Finder's rules, sees who a change reaches before it goes live, and sees what people need.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="officer desk">
+  <header class="top">
+    <div class="wrap wide">
+      <p class="eyebrow">Financing Finder · for DBJ</p>
+      <h1>Rules desk</h1>
+    </div>
+  </header>
+
+  <main class="wrap wide" id="desk" aria-live="polite"></main>
+
+  <footer class="wrap wide foot">
+    <p>Prototype built at Tech Beach. Everything runs in your browser; nothing is uploaded. Rules as of <span id="asof"></span>, fingerprint <code id="fp"></code>. <a href="./">Applicant view</a> · <a href="officer.html">Loan officer view</a> · version <code class="build">dev</code></p>
+  </footer>
+
+  <script type="module" src="desk-page.js"></script>
+</body>
+</html>
