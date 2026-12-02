@@ -170,8 +170,18 @@ function factRow(row) {
         h('span', { class: `state-chip ${row.state}` }, h('span', { 'aria-hidden': 'true' }, STATE_ICON[row.state]), ' ', row.label),
         ' ', h('strong', {}, row.short)),
       h('span', { class: 'decides' }, row.relevant ? `Decides ${p.name}` : `Not needed for ${p.name}`)),
-    h('p', { class: 'fact-line' }, 'Applicant said: ', h('strong', {}, said),
-      (row.state === 'checked' || row.state === 'differs') && [' · You found: ', h('strong', {}, found), row.document ? ` (${row.document})` : '']),
+    h('div', { class: `compare ${row.state}` },
+      h('div', { class: 'side said' },
+        h('span', { class: 'side-label' }, 'Applicant said'),
+        h('span', { class: 'side-value' }, said)),
+      h('span', { class: 'compare-mark', 'aria-hidden': 'true' }, row.state === 'differs' ? '≠' : row.state === 'checked' ? '=' : '→'),
+      h('div', { class: 'side found' },
+        h('span', { class: 'side-label' }, 'You found'),
+        row.state === 'checked'
+          ? [h('span', { class: 'side-value' }, '✓ Matches'), h('span', { class: 'side-doc' }, row.document)]
+          : row.state === 'differs'
+            ? [h('span', { class: 'side-value' }, found), h('span', { class: 'side-doc' }, row.document)]
+            : h('span', { class: 'side-value empty' }, h('span', { 'aria-hidden': 'true' }, '—'), h('span', { class: 'visually-hidden' }, 'Not checked yet')))),
     row.state === 'received' && h('p', { class: 'fact-line' }, 'Attached: ', row.proving.map((d, i) => [i ? ', ' : '', d.name]), '. Open it under Documents below.'),
     open && state.mismatch !== row.field && h('div', { class: 'fact-actions' },
       docInput(),
