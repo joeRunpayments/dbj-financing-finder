@@ -8,15 +8,15 @@ dir=$1
 v=$2
 cd "$dir"
 for f in *.js; do
-  sed -i.bak -E "s#(from '\./[a-z]+\.js)'#\1?v=$v'#g" "$f"
+  sed -i.bak -E "s#(from '\./[a-z-]+\.js)'#\1?v=$v'#g" "$f"
 done
 for f in *.html; do
-  sed -i.bak -E "s#(src=\"[a-z]+\.js)\"#\1?v=$v\"#g; s#(href=\"styles\.css)\"#\1?v=$v\"#g; s#<code class=\"build\">dev</code>#<code class=\"build\">$v</code>#" "$f"
+  sed -i.bak -E "s#(src=\"[a-z-]+\.js)\"#\1?v=$v\"#g; s#(href=\"styles\.css)\"#\1?v=$v\"#g; s#<code class=\"build\">dev</code>#<code class=\"build\">$v</code>#" "$f"
 done
 sed -i.bak -E "s#^const VERSION = 'dev';#const VERSION = '$v';#" sw.js
 rm -f *.bak
 # Fail the deploy if anything was left unstamped.
-if grep -nE "from '\./[a-z]+\.js'|src=\"[a-z]+\.js\"|href=\"styles\.css\"" *.js *.html; then
+if grep -nE "from '\./[a-z-]+\.js'|src=\"[a-z-]+\.js\"|href=\"styles\.css\"" *.js *.html; then
   echo "Unstamped links above." >&2
   exit 1
 fi
