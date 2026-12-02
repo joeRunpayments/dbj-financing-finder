@@ -56,3 +56,9 @@ test('the case code and what was sent come back, and a malformed code does not',
   assert.equal(bad.lastCaseCode, null);
   assert.equal(bad.sentSignature, null);
 });
+
+test('saved progress keeps which answers came from the AI, never the words typed', () => {
+  const saved = snapshot({ step: 3, answers: { need: 'equipment', hurricane: 'no' }, attachments: [], provenance: { need: 'ai-kept', hurricane: 'weird', sector: 'ai-kept' }, ai: { text: 'secret words' } }, new Date(daysAgo(1)));
+  assert.doesNotMatch(JSON.stringify(saved), /secret words/);
+  assert.deepEqual(restore(JSON.parse(JSON.stringify(saved)), rules, now).provenance, { need: 'ai-kept' });
+});

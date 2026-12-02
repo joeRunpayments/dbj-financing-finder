@@ -20,6 +20,9 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - name: AI helper server tests
+        run: npm ci && npm test
+        working-directory: server
   deploy:
     needs: test
     runs-on: ubuntu-latest

@@ -889,5 +889,19 @@
       "Any fees on a real loan are set out in writing by the lender, in the loan agreement, before you sign.",
       "If you are not sure, call DBJ on (876) 929-4000 or email info@dbankjm.com before you pay anything."
     ]
+  },
+  "aiHelper": {
+    "offer": "Rather tell us in your own words?",
+    "title": "Tell us about your business, in your own words",
+    "placeholder": "For example: I run a small cook shop in Mandeville, three years now. The storm damaged my roof and I need a new stove, about two million dollars.",
+    "disclosure": [
+      "An AI helps read what you write. It is Claude, made by the AI company Anthropic.",
+      "Only the words in this box are sent, nothing else: no photos and none of your other answers. Long numbers are removed first.",
+      "The AI only suggests answers. You check every one, and nothing counts until you do. It never decides whether you qualify: DBJ's rules do.",
+      "This finder does not keep your words. Please do not include your name, TRN or account numbers."
+    ],
+    "consent": "I understand my words go to an AI service to suggest answers.",
+    "reviewTitle": "Check what the AI suggested",
+    "reviewIntro": "These are suggestions, not answers yet. Keep each one that is right, or change it. Nothing counts until you do, and you can change any answer later."
   }
 }

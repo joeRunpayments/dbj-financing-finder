@@ -100,6 +100,37 @@ the first slice of [`docs/underwriting-and-vetting.md`](docs/underwriting-and-ve
    new screen's heading takes focus so screen readers announce it; motion
    off for people who turn it off.
 
+## The AI helper (optional)
+
+A person can describe their business in their own words, in Jamaican English
+or Patois, instead of answering the questions. Claude suggests answers; the
+person must keep or change every suggestion before anything counts.
+
+1. **Disclosure first.** What is sent (only the words typed; long numbers
+   removed on the phone), to whom (the helper service, then Claude by
+   Anthropic), that the helper keeps nothing, and that it never decides
+   eligibility. A consent box must be ticked. The privacy notice has a full
+   section.
+2. **Grounded suggestions only.** Claude returns, per question, an option key
+   (or "not said") and the exact words it relied on. The page drops any
+   suggestion that is not a real option or whose words are not in what the
+   person typed (`public/assist.js`).
+3. **Human review.** Each suggestion shows the words it came from, with
+   Keep and Change. Continue is refused until every suggestion is reviewed;
+   the remaining questions are then asked as usual. Any answer can be changed
+   later.
+4. **Provenance travels.** The case file and saved progress record which
+   answers the AI suggested and whether the person kept or changed them; the
+   officer's checklist shows it; the decision record keeps it. The typed words
+   are never saved.
+5. **The server** (`server/`): one Claude Opus 5.5 call with structured
+   output, at low effort; only the finder's own pages may call it; text capped
+   at 1,200 characters, 10 requests a minute per caller, nothing logged; a
+   page on different rules is told to refresh. It runs on AWS Lambda; locally,
+   `ASSIST_MOCK=1 npm start` in `server/` runs a keyword stand-in for
+   testing the screens without a key. Until `public/config.js` names the
+   deployed URL, the public site does not offer the helper.
+
 ## Stop and come back
 
 Answers and document photos are saved on the applicant's own phone as they

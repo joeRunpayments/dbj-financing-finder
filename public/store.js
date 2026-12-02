@@ -34,6 +34,7 @@ export function snapshot(state, now = new Date()) {
     attachments: state.attachments,
     lastCaseCode: state.lastCaseCode || null,
     sentSignature: state.sentSignature || null,
+    provenance: state.provenance || {},
   };
 }
 
@@ -56,7 +57,9 @@ export function restore(saved, rules, now = new Date()) {
   const max = rules.questions.length;
   const step = Number.isInteger(saved.step) ? Math.min(Math.max(saved.step, 0), max) : 0;
   const code = typeof saved.lastCaseCode === 'string' && /^FF-[A-Z2-9]{6}$/.test(saved.lastCaseCode) ? saved.lastCaseCode : null;
-  return { savedAt: saved.savedAt, step, answers, attachments, lastCaseCode: code, sentSignature: code && typeof saved.sentSignature === 'string' ? saved.sentSignature : null };
+  const provenance = {};
+  for (const [k, v] of Object.entries(saved.provenance || {})) if (answers[k] !== undefined && (v === 'ai-kept' || v === 'ai-changed')) provenance[k] = v;
+  return { savedAt: saved.savedAt, step, answers, attachments, provenance, lastCaseCode: code, sentSignature: code && typeof saved.sentSignature === 'string' ? saved.sentSignature : null };
 }
 
 export function savedAgo(savedAt, now = new Date()) {

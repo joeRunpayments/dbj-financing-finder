@@ -204,6 +204,8 @@ function factRow(row) {
     h('div', { class: `compare ${row.state}` },
       h('div', { class: 'side said' },
         h('span', { class: 'side-label' }, 'Applicant said'),
+        state.caseData.provenance?.[row.field] && h('span', { class: 'ai-tag small' },
+          state.caseData.provenance[row.field] === 'ai-kept' ? 'AI suggested, applicant confirmed' : 'AI suggested, applicant changed'),
         h('span', { class: 'side-value' }, said)),
       h('span', { class: 'compare-mark', 'aria-hidden': 'true' }, row.state === 'differs' ? '≠' : row.state === 'checked' ? '=' : '→'),
       h('div', { class: 'side found' },

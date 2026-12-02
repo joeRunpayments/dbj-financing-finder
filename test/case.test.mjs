@@ -28,7 +28,7 @@ test('a case carries the answers and rules version, and no personal data', async
   const c = makeCase({ rules, rulesFingerprint: await fingerprint(rulesText), answers: baker });
   assert.equal(readCase(JSON.parse(JSON.stringify(c))).caseCode, c.caseCode);
   assert.match(c.caseCode, /^FF-[A-Z2-9]{6}$/);
-  assert.deepEqual(Object.keys(c).sort(), ['answers', 'attachments', 'caseCode', 'createdAt', 'kind', 'rulesVersion', 'version']);
+  assert.deepEqual(Object.keys(c).sort(), ['answers', 'attachments', 'caseCode', 'createdAt', 'kind', 'provenance', 'rulesVersion', 'version']);
   assert.throws(() => readCase({ kind: 'something-else' }), /not a Financing Finder case/);
 });
 
@@ -296,4 +296,18 @@ test('asking the applicant marks a fact requested, puts it in "not yet", and che
   assert.deepEqual(requestedNeeds(rules, facts), []);
   requestFact(facts, 'amount'); cancelRequest(facts, 'amount');
   assert.equal(checklist(rules, m5, facts).needs.find((r) => r.field === 'amount').state, 'todo');
+});
+
+test('a case says which answers an AI suggested, and the decision record keeps it', async () => {
+  const fp = await fingerprint(rulesText);
+  const c = makeCase({ rules, rulesFingerprint: fp, answers: baker, provenance: { need: 'ai-kept', sector: 'ai-changed', amount: 'bogus', nope: 'ai-kept' } });
+  assert.deepEqual(c.provenance, { need: 'ai-kept', sector: 'ai-changed' }, 'only real values for real answers');
+  const back = readCase(JSON.parse(JSON.stringify({ ...c, provenance: { ...c.provenance, years: '<b>x</b>' } })), rules);
+  assert.deepEqual(back.provenance, { need: 'ai-kept', sector: 'ai-changed' });
+  const old = { ...c }; delete old.provenance;
+  assert.deepEqual(readCase(old, rules).provenance, {}, 'cases made before the helper still open');
+  const facts = verifyAll(initialFacts(rules, baker));
+  const rec = buildDecision({ caseData: back, rulesVersion: { fingerprint: fp }, programme: orbit, facts, rows: conditionRows(orbit, facts), outcome: 'approve', officer: 'o', lender: 'l', amount: 1, message: 'm' });
+  assert.equal(rec.facts.find((f) => f.field === 'need').source, 'ai-kept');
+  assert.equal(rec.facts.find((f) => f.field === 'years').source, 'applicant');
 });

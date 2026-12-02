@@ -26,7 +26,7 @@ export function newCaseCode(random = (n) => globalThis.crypto.getRandomValues(ne
   return 'FF-' + [...random(6)].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
 }
 
-export function makeCase({ rules, rulesFingerprint, answers, attachments = [], now = new Date(), code = newCaseCode() }) {
+export function makeCase({ rules, rulesFingerprint, answers, attachments = [], provenance = {}, now = new Date(), code = newCaseCode() }) {
   return {
     kind: 'financing-finder-case',
     version: 1,
@@ -34,6 +34,8 @@ export function makeCase({ rules, rulesFingerprint, answers, attachments = [], n
     createdAt: now.toISOString(),
     rulesVersion: { asOf: rules.asOf, fingerprint: rulesFingerprint },
     answers: structuredClone(answers),
+    // Which answers an AI suggested and the applicant then kept or changed.
+    provenance: Object.fromEntries(Object.entries(provenance).filter(([k, v]) => answers[k] !== undefined && (v === 'ai-kept' || v === 'ai-changed'))),
     attachments: attachments.map(({ id, docId, type, bytes, fingerprint, addedAt, dataUrl }) => ({ id, docId, type, bytes, fingerprint, addedAt, dataUrl })),
   };
 }
@@ -51,7 +53,9 @@ export function readCase(data, rules = null) {
     const problem = attachmentProblem(a, rules);
     if (problem) throw new Error(`Document ${i + 1} in this case cannot be opened: ${problem}`);
   });
-  return { ...data, attachments };
+  const provenance = {};
+  for (const [k, v] of Object.entries(data.provenance || {})) if (v === 'ai-kept' || v === 'ai-changed') provenance[k] = v;
+  return { ...data, attachments, provenance };
 }
 
 // ---------- the officer's checklist ----------
@@ -396,7 +400,7 @@ export function buildDecision({ caseData, rulesVersion, programme, facts, rows, 
     needs: outcome === 'notyet' ? needs || '' : null,
     rulesVersion,
     caseRulesVersion: caseData.rulesVersion,
-    facts: Object.entries(facts).map(([field, f]) => ({ field, said: f.said, status: f.status, verified: f.status === VERIFIED ? f.verified : null, document: f.document || null, requested: !!f.requested && f.status !== VERIFIED })),
+    facts: Object.entries(facts).map(([field, f]) => ({ field, source: caseData.provenance?.[field] || 'applicant', said: f.said, status: f.status, verified: f.status === VERIFIED ? f.verified : null, document: f.document || null, requested: !!f.requested && f.status !== VERIFIED })),
     conditions: rows.map((r) => ({ field: r.field, rule: r.why, said: r.saidResult, verified: r.verifiedResult, basis: r.basis, final: r.final, override: r.override })),
     // Fingerprints only: the record never carries the photos themselves.
     documents: (caseData.attachments || []).map((a) => ({ id: a.id, docId: a.docId, type: a.type, fingerprint: a.fingerprint, state: reviews[a.id]?.state || 'seen', reason: reviews[a.id]?.reason || null })),

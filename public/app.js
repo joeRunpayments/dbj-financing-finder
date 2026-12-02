@@ -3,12 +3,15 @@ import { makeCase, newCaseCode, dataUrlBytes, MAX_ATTACHMENTS } from './case.js'
 import { fileToAttachment, attachmentUrl, sizeLabel } from './photos.js';
 import * as store from './store.js';
 import * as speech from './speech.js';
+import { ASSIST_URL } from './config.js';
+import { acceptSuggestions, unreviewed, prepareText, MAX_TEXT } from './assist.js';
 import { h, appendTo, downloadJSON } from './dom.js';
 
 const app = document.getElementById('app');
 // step -1 is the welcome screen; steps 0..n-1 are questions; n is the results.
 // editing: the person came from the results to change one answer, so they go straight back.
-const state = { rules: null, step: -1, answers: {}, editing: false, attachments: [], photoError: '', busy: false, lastCaseCode: null, sentSignature: null, sendNote: '', resume: null, saveOk: false, cleared: false };
+// step -2: describe in your own words; step -3: review the AI's suggestions.
+const state = { ai: freshAi(), provenance: {}, rules: null, step: -1, answers: {}, editing: false, attachments: [], photoError: '', busy: false, lastCaseCode: null, sentSignature: null, sendNote: '', resume: null, saveOk: false, cleared: false };
 
 // Appends to the page, skipping the null, undefined and false left by optional parts.
 const add = (...nodes) => appendTo(app, ...nodes);
@@ -24,13 +27,20 @@ function goTo(step, editing = false) {
 
 // After an answer: back to the results when changing one answer, else the next question.
 function advance() {
-  goTo(state.editing ? results() : state.step + 1);
+  if (state.editing) return goTo(results());
+  if (state.ai.used) {
+    const next = state.rules.questions.findIndex((q, i) => i > state.step && state.answers[q.id] === undefined);
+    return goTo(next === -1 ? results() : next);
+  }
+  goTo(state.step + 1);
 }
 
 function render(keepScroll = false) {
   const y = window.scrollY;
   app.replaceChildren();
-  if (state.step < 0) renderWelcome();
+  if (state.step === -2) renderDescribe();
+  else if (state.step === -3) renderReview();
+  else if (state.step < 0) renderWelcome();
   else if (state.step < results()) renderQuestion(state.rules.questions[state.step]);
   else renderResults();
   if (!keepScroll) speech.stop();
@@ -109,6 +119,8 @@ async function clearPhone() {
   clearTimeout(saveTimer);
   await store.clear();
   state.answers = {};
+  state.provenance = {};
+  state.ai = freshAi();
   state.lastCaseCode = null;
   state.resume = null;
   clearAttachments();
@@ -127,7 +139,7 @@ function renderWelcome() {
       h('div', { class: 'nav' },
         h('button', { class: 'secondary', onclick: clearPhone }, 'Start fresh'),
         h('button', { class: 'primary', onclick: () => {
-          Object.assign(state, { answers: r.answers, attachments: r.attachments, lastCaseCode: r.lastCaseCode, sentSignature: r.sentSignature, resume: null });
+          Object.assign(state, { answers: r.answers, attachments: r.attachments, provenance: r.provenance || {}, lastCaseCode: r.lastCaseCode, sentSignature: r.sentSignature, resume: null });
           goTo(r.step);
         } }, 'Carry on')),
     );
@@ -139,6 +151,9 @@ function renderWelcome() {
     w.lines.map((l) => h('p', {}, l)),
     h('p', { class: 'safety-line' }, h('strong', {}, 'Stay safe: '), state.rules.safety.short),
     h('div', { class: 'nav' }, h('span'), h('button', { class: 'primary', onclick: () => { state.cleared = false; goTo(0); } }, w.start)),
+    ASSIST_URL && h('div', { class: 'card ai-offer' },
+      h('p', {}, h('strong', {}, state.rules.aiHelper.offer), ' Describe your business and an AI suggests your answers. You check each one.'),
+      h('button', { class: 'secondary', onclick: () => { state.cleared = false; goTo(-2); } }, 'Describe it in my own words')),
   );
 }
 
@@ -174,6 +189,7 @@ function renderQuestion(q) {
           if (state.advancing) return;
           state.advancing = true;
           state.answers[q.id] = o.value;
+          delete state.provenance[q.id];
           for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
           e.currentTarget.classList.add('just-picked');
           const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280;
@@ -190,6 +206,7 @@ function renderQuestion(q) {
           onchange: (e) => {
             e.target.checked ? held.add(o.value) : held.delete(o.value);
             state.answers[q.id] = [...held];
+            delete state.provenance[q.id];
           },
         }),
         h('span', {}, o.label, o.hint && h('small', {}, o.hint)))));
@@ -297,6 +314,136 @@ function nextStepCard(openGood, near, docs) {
       jump('options', 'All options'), jump('documents', 'Documents'), jump('apply', 'Send to my loan officer'), jump('help', 'More help')));
 }
 
+// ---------- the AI helper ----------
+
+function freshAi() {
+  return { text: '', consent: false, busy: false, error: '', suggestions: {}, review: {}, changing: null, used: false };
+}
+
+function renderDescribe() {
+  const a = state.rules.aiHelper;
+  const ai = state.ai;
+  const offline = !navigator.onLine;
+  const count = h('span', { class: 'muted small', 'aria-live': 'polite' }, `${ai.text.length} of ${MAX_TEXT} characters`);
+  add(
+    h('h2', {}, a.title),
+    h('div', { class: 'card ai-disclosure' },
+      h('p', { class: 'eyebrow' }, 'Before you write'),
+      h('ul', { class: 'reasons' }, a.disclosure.map((l) => h('li', { class: 'check' }, l))),
+      h('p', { class: 'source' }, h('a', { href: 'privacy.html#ai' }, 'More about privacy and the AI helper'))),
+    h('label', { class: 'block', for: 'ai-text' }, 'Your business, in your words'),
+    h('textarea', {
+      id: 'ai-text', rows: '6', maxlength: String(MAX_TEXT), placeholder: a.placeholder,
+      oninput: (e) => { ai.text = e.target.value; count.textContent = `${ai.text.length} of ${MAX_TEXT} characters`; if (ai.error) { ai.error = ''; document.getElementById('ai-error')?.remove(); } },
+    }, ai.text),
+    count,
+    h('label', { class: 'consent' },
+      h('input', { type: 'checkbox', checked: ai.consent, onchange: (e) => { ai.consent = e.target.checked; if (ai.error) { ai.error = ''; document.getElementById('ai-error')?.remove(); } } }),
+      ' ', a.consent),
+    offline && h('p', { class: 'notice' }, 'The AI helper needs a signal. You can answer the questions instead; they work without one.'),
+    ai.error && h('p', { class: 'row-error', id: 'ai-error', role: 'alert' }, ai.error),
+    ai.busy && h('p', { class: 'muted', role: 'status' }, 'Reading your words…'),
+    h('div', { class: 'nav' },
+      h('button', { class: 'secondary', onclick: () => goTo(0) }, 'Answer the questions instead'),
+      h('button', { class: 'primary', disabled: ai.busy || offline, onclick: askHelper }, 'Suggest my answers')),
+  );
+}
+
+async function askHelper() {
+  const ai = state.ai;
+  if (ai.text.trim().length < 10) { ai.error = 'Tell us a little more about your business first.'; return render(true); }
+  if (!ai.consent) { ai.error = 'Tick the box to say you understand your words go to an AI service.'; return render(true); }
+  ai.busy = true; ai.error = ''; render(true);
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 30_000);
+    const res = await fetch(ASSIST_URL, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctrl.signal,
+      body: JSON.stringify({ text: prepareText(ai.text), rulesFingerprint: state.rulesFingerprint }),
+    });
+    clearTimeout(timer);
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || 'The helper could not answer just now. You can answer the questions instead.');
+    const suggestions = acceptSuggestions(state.rules, body, body.text || prepareText(ai.text));
+    if (!Object.keys(suggestions).length) throw new Error('We could not pick out any answers from that. Add a little more detail, or answer the questions instead.');
+    Object.assign(ai, { suggestions, review: {}, changing: null, busy: false });
+    goTo(-3);
+  } catch (err) {
+    ai.busy = false;
+    ai.error = err.name === 'AbortError' ? 'The helper took too long. Try again, or answer the questions instead.' : err.message;
+    render(true);
+  }
+}
+
+function suggestionEditor(q) {
+  const ai = state.ai;
+  const sug = ai.suggestions[q.id];
+  if (q.type === 'multi') {
+    const held = new Set(sug.value);
+    return h('div', { class: 'options' },
+      q.options.map((o) => h('label', { class: 'option' },
+        h('input', { type: 'checkbox', checked: held.has(o.value), onchange: (e) => { e.target.checked ? held.add(o.value) : held.delete(o.value); } }),
+        h('span', {}, o.label))),
+      h('button', { class: 'primary small', onclick: () => {
+        sug.value = q.options.map((o) => o.value).filter((v) => held.has(v));
+        ai.review[q.id] = 'changed'; ai.changing = null; render(true);
+      } }, 'Use these'));
+  }
+  return h('div', { class: 'options' }, q.options.map((o) => h('button', {
+    class: 'option', type: 'button', 'aria-pressed': String(o.value === sug.value),
+    onclick: () => { sug.value = o.value; ai.review[q.id] = o.value === ai.suggestions[q.id].original ? 'kept' : 'changed'; ai.changing = null; render(true); },
+  }, h('span', {}, o.label, o.hint && h('small', {}, o.hint)))));
+}
+
+function renderReview() {
+  const a = state.rules.aiHelper;
+  const ai = state.ai;
+  const ids = Object.keys(ai.suggestions);
+  for (const id of ids) ai.suggestions[id].original ??= structuredClone(ai.suggestions[id].value);
+  const left = unreviewed(ai.suggestions, ai.review);
+  const qLabel = (q, v) => (q.type === 'multi'
+    ? q.options.filter((o) => v.includes(o.value)).map((o) => o.label).join(', ') || 'None'
+    : q.options.find((o) => o.value === v)?.label);
+  add(
+    h('h2', {}, a.reviewTitle),
+    h('p', { class: 'muted' }, a.reviewIntro),
+    h('p', { class: 'review-count' }, `${ids.length - left.length} of ${ids.length} checked`),
+    state.rules.questions.map((q) => {
+      const sug = ai.suggestions[q.id];
+      if (!sug) return h('div', { class: 'ai-row none' }, h('p', { class: 'muted' }, h('strong', {}, q.text), h('br'), 'Not in your description. We will ask you next.'));
+      const verdict = ai.review[q.id];
+      return h('div', { class: `ai-row ${verdict || 'pending'}` },
+        h('p', { class: 'ai-q' }, q.text),
+        h('div', { class: 'ai-answer' },
+          h('span', { class: 'ai-tag' }, verdict === 'kept' ? '✓ You kept this' : verdict === 'changed' ? '✎ You changed this' : 'AI suggestion'),
+          h('span', { class: 'ai-value' }, qLabel(q, sug.value))),
+        h('p', { class: 'ai-quote' }, 'From your words: “', sug.quote, '”'),
+        ai.changing === q.id
+          ? suggestionEditor(q)
+          : h('div', { class: 'row' },
+            h('button', { class: verdict === 'kept' ? 'primary small' : 'secondary small', 'aria-pressed': String(verdict === 'kept'),
+              onclick: () => { sug.value = structuredClone(sug.original); ai.review[q.id] = 'kept'; render(true); } }, verdict === 'kept' ? '✓ Kept' : 'Keep'),
+            ' ',
+            h('button', { class: 'secondary small', onclick: () => { ai.changing = q.id; render(true); } }, 'Change')));
+    }),
+    ai.error && h('p', { class: 'row-error', role: 'alert' }, ai.error),
+    h('div', { class: 'nav' },
+      h('button', { class: 'secondary', onclick: () => goTo(-2) }, 'Back to my words'),
+      h('button', { class: 'primary', onclick: () => {
+        const still = unreviewed(ai.suggestions, ai.review);
+        if (still.length) { ai.error = `Keep or change each suggestion first (${still.length} left).`; return render(true); }
+        ai.error = '';
+        for (const id of Object.keys(ai.suggestions)) {
+          state.answers[id] = structuredClone(ai.suggestions[id].value);
+          state.provenance[id] = ai.review[id] === 'kept' ? 'ai-kept' : 'ai-changed';
+        }
+        ai.used = true;
+        const next = state.rules.questions.findIndex((q) => state.answers[q.id] === undefined);
+        goTo(next === -1 ? results() : next);
+      } }, 'These are right, continue')),
+  );
+}
+
 function safetyCard() {
   const sf = state.rules.safety;
   return h('article', { class: 'card safety' },
@@ -310,7 +457,9 @@ function answersCard() {
     h('p', { class: 'muted' }, 'If something here is not quite right, change it and your results update straight away.'),
     h('dl', { class: 'answers' }, state.rules.questions.map((q, i) => [
       h('dt', {}, q.text),
-      h('dd', {}, answerLabel(q), ' ', h('button', { class: 'link', onclick: () => goTo(i, true) }, 'Change')),
+      h('dd', {}, answerLabel(q), ' ',
+        state.provenance[q.id] && h('span', { class: 'ai-tag' }, state.provenance[q.id] === 'ai-kept' ? 'AI suggested, you confirmed' : 'You changed the AI suggestion'),
+        ' ', h('button', { class: 'link', onclick: () => goTo(i, true) }, 'Change')),
     ])));
 }
 
@@ -474,7 +623,7 @@ const signature = () => JSON.stringify({ a: state.answers, d: state.attachments.
 async function sendCase(share) {
   state.lastCaseCode ||= newCaseCode();
   const code = state.lastCaseCode;
-  const data = makeCase({ rules: state.rules, rulesFingerprint: state.rulesFingerprint, answers: state.answers, attachments: state.attachments, code });
+  const data = makeCase({ rules: state.rules, rulesFingerprint: state.rulesFingerprint, answers: state.answers, attachments: state.attachments, provenance: state.provenance, code });
   const json = JSON.stringify(data, null, 2);
   const file = new File([json], `${code}.json`, { type: 'application/json' });
   const officerUrl = new URL('officer.html', location.href).href;
