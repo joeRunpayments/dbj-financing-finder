@@ -10,7 +10,7 @@ const CACHE = `financing-finder-${VERSION}`;
 const SHELL = [
   './', 'index.html', 'officer.html', 'styles.css', 'rules.json',
   'app.js', 'officer.js', 'engine.js', 'case.js', 'dom.js', 'photos.js', 'store.js', 'speech.js',
-  'privacy.html', 'privacy.js', 'desk.html', 'desk.js', 'desk-page.js',
+  'privacy.html', 'privacy.js', 'desk.html', 'desk.js', 'desk-page.js', 'about.html',
 ];
 
 self.addEventListener('install', (event) => {

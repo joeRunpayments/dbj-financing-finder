@@ -312,3 +312,25 @@ button.secondary, a.button.secondary, label.button.secondary { background: var(-
   .top h1, .top .eyebrow { color: #000; }
   .card, .option { box-shadow: none; }
 }
+
+/* ---------- how it works (judges' one-pager) ---------- */
+.about .tagline { color: var(--header-ink); font-size: 19px; max-width: 60ch; margin: 10px 0 0; }
+.about .tagline strong { color: var(--sun-soft); }
+.about .card ol { padding-left: 20px; margin: 6px 0 0; }
+.about .card li { margin: 5px 0; }
+.about .card h3 a { color: inherit; }
+.about .problem p { font-size: 19px; }
+.grid3, .grid2 { display: grid; gap: 14px; margin: 14px 0; }
+@media (min-width: 820px) { .grid3 { grid-template-columns: repeat(3, 1fr); } .grid2 { grid-template-columns: 1fr 1fr; } }
+.grid3 .card, .grid2 .card { margin: 0; }
+@media print {
+  @page { margin: 12mm; }
+  .about { font-size: 11px; }
+  .about .tagline, .about .problem p { font-size: 12px; color: #000; }
+  .about .tagline strong { color: #000; }
+  .about h1 { font-size: 22px; } .about h2 { font-size: 15px; } .about h3 { font-size: 13px; }
+  .about .card { padding: 8px 10px; margin: 6px 0; }
+  .grid3 { grid-template-columns: repeat(3, 1fr); } .grid2 { grid-template-columns: 1fr 1fr; }
+  .grid3, .grid2 { gap: 8px; margin: 6px 0; }
+  .about .foot { background: none; padding: 4px 0; }
+}

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How It Works</title>
+  <meta name="description" content="Financing Finder in one page: the problem, what it does for applicants, loan officers and DBJ, how it stays accountable and private, and what is not built yet.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="about">
+  <header class="top">
+    <div class="wrap wide">
+      <p class="eyebrow">Tech Beach · Development Bank of Jamaica challenge</p>
+      <h1>Financing Finder</h1>
+      <p class="tagline">The door we picked: <strong>for the baker</strong>. A few plain questions in; the right programme, the right lender and a ready document list out.</p>
+    </div>
+  </header>
+
+  <main class="wrap wide">
+    <section class="card problem">
+      <h2>The problem</h2>
+      <p>DBJ's financing already exists: loans, guarantees, grants. But DBJ lends through banks, credit unions and microfinance lenders, so a business owner has to find the right programme, the right lender and the right documents on their own. People get lost at each handoff, and a "no" usually comes with no reason and no next step.</p>
+    </section>
+
+    <div class="grid3">
+      <section class="card">
+        <p class="eyebrow">For the applicant</p>
+        <h3><a href="./">Finder</a></h3>
+        <ol>
+          <li>Seven plain questions, one per screen, "not sure" on most.</li>
+          <li>A readiness pack: what fits and why, where to apply, which documents they have and still need, and how to get each.</li>
+          <li>Never a bare "no": programmes one answer away, a way to fix a wrong answer, and other places to get help.</li>
+          <li>Document photos added on the phone, saved into a case file for the lender.</li>
+        </ol>
+      </section>
+      <section class="card">
+        <p class="eyebrow">For the loan officer</p>
+        <h3><a href="officer.html">Verify and decide</a></h3>
+        <ol>
+          <li>Every answer starts as <em>said</em>; the officer marks it <em>verified</em> against a named document.</li>
+          <li>The rules run twice, on what was said and on what is verified, and show what changed.</li>
+          <li>Approval stays shut until every rule passes on verified facts or a recorded override with evidence.</li>
+          <li>The message to the applicant is drafted from the rules' own reasons.</li>
+        </ol>
+      </section>
+      <section class="card">
+        <p class="eyebrow">For DBJ</p>
+        <h3><a href="desk.html">Rules desk</a></h3>
+        <ol>
+          <li>Every eligibility rule in plain words, owned and edited by DBJ.</li>
+          <li>Change a rule and see, before it goes live, whom it opens to or shuts out across all 46,080 possible combinations of answers.</li>
+          <li>What people need, and which rule shuts out the most people who otherwise fit, counted from records that hold no names.</li>
+        </ol>
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>Accountable by design</h2>
+        <ol>
+          <li><strong>Rules decide, not AI.</strong> Eligibility is a rules file DBJ owns. Every result shows its reason and its DBJ source page.</li>
+          <li><strong>Every decision is traceable.</strong> The record names the officer, the lender, each fact and whether it was checked, each override and why, and a fingerprint of the exact rules used.</li>
+          <li><strong>Records are never edited.</strong> A change is a new record that names the one it corrects.</li>
+          <li><strong>Case files are treated as untrusted.</strong> Only real photos and PDFs open; a photo changed after it was added is flagged.</li>
+        </ol>
+      </section>
+      <section class="card">
+        <h2>Built for the people on the slide</h2>
+        <ol>
+          <li><strong>Works with no signal</strong> after the first visit. The whole app is about 45 KB to download, less than one phone photo.</li>
+          <li><strong>"Read this to me"</strong> on every screen, using the phone's own voice.</li>
+          <li><strong>Private by default.</strong> No name asked. Progress stays on the phone only, nothing is sent, and it is deleted after 30 days or whenever the person clears it. <a href="privacy.html">The privacy notice</a> says it in plain words.</li>
+          <li><strong>Scam warning</strong> on every result. <strong>Accessible:</strong> every colour pair passes WCAG AA contrast; large tap targets; screen-reader friendly.</li>
+        </ol>
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>What it rests on</h2>
+        <ol>
+          <li>12 DBJ programmes, read from DBJ's public pages and government reports on 2 December 2026. Each links its source; anything we could not confirm is marked on screen.</li>
+          <li>No dependencies; 57 automated tests on the rules, the case and decision records, privacy and the deploy.</li>
+          <li>Built at Tech Beach with Claude Code.</li>
+        </ol>
+      </section>
+      <section class="card">
+        <h2>Not built yet</h2>
+        <ol>
+          <li>An account after someone applies, to track it and message their loan officer (decided; needs a host and a data controller).</li>
+          <li>A shared case link or QR code, and a lender inbox.</li>
+          <li>Open questions for DBJ: what a lender submits for a guarantee, who controls applicants' data, and which published figures are current.</li>
+        </ol>
+      </section>
+    </div>
+
+    <p class="nav noprint"><a class="button primary" href="./">Try the finder</a> <a class="button secondary" href="officer.html">Loan officer view</a> <a class="button secondary" href="desk.html">DBJ rules desk</a></p>
+  </main>
+
+  <footer class="wrap wide foot">
+    <p>A prototype. Not run by the Development Bank of Jamaica or any lender. version <code class="build">dev</code></p>
+  </footer>
+</body>
+</html>
