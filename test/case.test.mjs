@@ -209,7 +209,7 @@ test('a fresh case: every fact ORBIT uses needs the officer, nothing is done', (
   assert.deepEqual(c.needs.map((r) => r.field), ['need', 'sector', 'amount', 'revenue']);
   assert.ok(c.needs.every((r) => r.state === 'todo' && r.label === 'Not checked yet'));
   assert.deepEqual(c.notNeeded.map((r) => r.field), ['hurricane', 'years', 'documents']);
-  assert.deepEqual(c.counts, { relevant: 4, checked: 0, differs: 0, open: 4 });
+  assert.deepEqual(c.counts, { relevant: 4, checked: 0, differs: 0, open: 4, requested: 0 });
 });
 
 test('a document that can confirm a fact marks it received, and rejecting it undoes that', async () => {
@@ -232,7 +232,7 @@ test('checking a fact moves it to done; a different value shows as differs, firs
   assert.deepEqual(c.done.map((r) => r.field), ['amount']);
   assert.equal(c.needs[0].field, 'sector');
   assert.equal(c.needs[0].label, 'Differs from what was said');
-  assert.deepEqual(c.counts, { relevant: 4, checked: 1, differs: 1, open: 2 });
+  assert.deepEqual(c.counts, { relevant: 4, checked: 1, differs: 1, open: 2, requested: 0 });
   uncheckFact(rules, facts, 'sector');
   assert.equal(checklist(rules, orbit, facts).needs.find((r) => r.field === 'sector').state, 'todo');
 });
@@ -259,4 +259,41 @@ test('approval says in short words what it waits on', () => {
   checkFact(facts, 'sector', { value: 'retail', document: 'COJ' });
   const waits = approvalWaitsOn(rules, conditionRows(orbit, facts));
   assert.deepEqual(waits, ['What the business does', 'Yearly sales', 'How much']);
+});
+
+import { suggestDocuments, requestFact, cancelRequest, requestedNeeds } from '../public/case.js';
+
+test('with nothing attached, the officer still gets what would confirm a fact', () => {
+  const facts = initialFacts(rules, { ...baker, hurricane: 'yes' });
+  assert.deepEqual(suggestDocuments(rules, 'hurricane', facts), { inCase: [], branch: ['Proof of hurricane damage'] });
+  assert.deepEqual(suggestDocuments(rules, 'revenue', facts).branch, ['Proof of income', 'Bank statements']);
+  assert.deepEqual(suggestDocuments(rules, 'documents', facts).branch, ['Government photo ID', 'TRN'], 'documents held: what they said they hold');
+  for (const q of rules.questions) {
+    const sug = suggestDocuments(rules, q.id, initialFacts(rules, { ...baker, documents: ['id'] }));
+    assert.ok(sug.inCase.length + sug.branch.length > 0, `${q.id} has a suggestion`);
+  }
+});
+
+test('an attached document is suggested first, and not repeated under "seen at the branch"', async () => {
+  const stmt = await makeAttachment({ docId: 'bankStatements', type: 'image/jpeg', dataUrl: jpeg });
+  assert.deepEqual(suggestDocuments(rules, 'revenue', initialFacts(rules, baker), [stmt]), { inCase: ['Bank statements'], branch: ['Proof of income'] });
+});
+
+test('asking the applicant marks a fact requested, puts it in "not yet", and checking it clears that', () => {
+  const m5 = rules.programmes.find((p) => p.id === 'm5-recovery');
+  const facts = initialFacts(rules, { ...baker, hurricane: 'yes' });
+  requestFact(facts, 'hurricane');
+  const c = checklist(rules, m5, facts);
+  const row = c.needs.find((r) => r.field === 'hurricane');
+  assert.equal(row.state, 'requested');
+  assert.equal(row.label, 'Asked the applicant');
+  assert.equal(c.counts.requested, 1);
+  assert.equal(c.needs[c.needs.length - 1].field, 'hurricane', 'requested sorts after what still needs action now');
+  assert.deepEqual(requestedNeeds(rules, facts), ['Proof of hurricane damage (to show hurricane damage)']);
+  assert.ok(approvalBlockers(conditionRows(m5, facts)).length > 0, 'a requested fact still blocks approval');
+  checkFact(facts, 'hurricane', { document: 'Proof of hurricane damage' });
+  assert.equal(facts.hurricane.requested, undefined);
+  assert.deepEqual(requestedNeeds(rules, facts), []);
+  requestFact(facts, 'amount'); cancelRequest(facts, 'amount');
+  assert.equal(checklist(rules, m5, facts).needs.find((r) => r.field === 'amount').state, 'todo');
 });

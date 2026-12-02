@@ -61,8 +61,9 @@ export function readCase(data, rules = null) {
 //   received  a document that can confirm it is attached, not yet read
 //   checked   checked against a document, and it matches what was said
 //   differs   checked, and the document says something else
+//   requested the officer asked the applicant for a document that confirms it
 
-export const STATE_LABEL = { todo: 'Not checked yet', received: 'Document received', checked: 'Checked', differs: 'Differs from what was said' };
+export const STATE_LABEL = { todo: 'Not checked yet', received: 'Document received', checked: 'Checked', differs: 'Differs from what was said', requested: 'Asked the applicant' };
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const docName = (rules, id) => rules.documents[id]?.name || id;
@@ -82,6 +83,7 @@ export function markReceived(rules, facts, attachments = [], reviews = {}) {
 
 export function checkFact(facts, field, { value, document }) {
   const f = facts[field];
+  delete f.requested;
   f.status = VERIFIED;
   f.verified = structuredClone(value === undefined ? f.said : value);
   f.document = document || f.document || '';
@@ -94,6 +96,40 @@ export function uncheckFact(rules, facts, field, attachments = [], reviews = {})
   f.verified = structuredClone(f.said);
   f.document = '';
   return f;
+}
+
+// What the officer can check a fact against: documents in the case that can
+// confirm it (best first), and documents that would confirm it but are not
+// attached, which the officer may have seen at the branch. "Documents held"
+// is a list no single document proves, so its suggestions are the documents
+// the applicant said they hold.
+export function suggestDocuments(rules, field, facts, attachments = [], reviews = {}) {
+  const inCase = [...new Set(provingAttachments(rules, field, attachments, reviews).map((a) => docName(rules, a.docId)))];
+  let ids = Object.entries(rules.documents).filter(([, d]) => (d.proves || []).includes(field)).map(([id]) => id);
+  if (field === 'documents') ids = (facts.documents?.said || []).filter((id) => rules.documents[id]);
+  const branch = ids.map((id) => docName(rules, id)).filter((n) => !inCase.includes(n));
+  return { inCase, branch };
+}
+
+// The officer needs to see a document before deciding this fact.
+export function requestFact(facts, field) {
+  facts[field].requested = true;
+}
+
+export function cancelRequest(facts, field) {
+  delete facts[field].requested;
+}
+
+// What to ask the applicant for in a "not yet", for each fact the officer requested.
+export function requestedNeeds(rules, facts) {
+  const out = [];
+  for (const q of rules.questions) {
+    const f = facts[q.id];
+    if (!f?.requested || f.status === VERIFIED) continue;
+    const { branch } = suggestDocuments(rules, q.id, facts);
+    out.push(branch.length ? `${branch[0]} (to show ${(q.short || q.id).toLowerCase()})` : `something that shows ${(q.short || q.id).toLowerCase()}`);
+  }
+  return out;
 }
 
 // Facts an accepted document can confirm that are not checked yet.
@@ -111,6 +147,7 @@ export function confirmFromDocument(rules, facts, attachment) {
 
 export function factState(rules, f, field, attachments, reviews) {
   if (f.status === VERIFIED) return same(f.verified, f.said) ? 'checked' : 'differs';
+  if (f.requested) return 'requested';
   if (f.status === SEEN || provingAttachments(rules, field, attachments, reviews).length) return 'received';
   return 'todo';
 }
@@ -120,7 +157,7 @@ export function factState(rules, f, field, attachments, reviews) {
 // this programme does not use.
 export function checklist(rules, programme, facts, attachments = [], reviews = {}) {
   const used = new Set(programme.conditions.map((c) => c.field));
-  const order = { differs: 0, received: 1, todo: 2, checked: 3 };
+  const order = { differs: 0, received: 1, todo: 2, requested: 3, checked: 4 };
   const rows = rules.questions.map((q, i) => {
     const f = facts[q.id];
     const state = factState(rules, f, q.id, attachments, reviews);
@@ -129,6 +166,7 @@ export function checklist(rules, programme, facts, attachments = [], reviews = {
       said: f.said, verified: f.verified, document: f.document, state,
       label: STATE_LABEL[state], relevant: used.has(q.id),
       proving: provingAttachments(rules, q.id, attachments, reviews).map((a) => ({ id: a.id, name: docName(rules, a.docId) })),
+      suggest: suggestDocuments(rules, q.id, facts, attachments, reviews),
     };
   });
   const byOrder = (a, b) => order[a.state] - order[b.state] || a.index - b.index;
@@ -143,6 +181,7 @@ export function checklist(rules, programme, facts, attachments = [], reviews = {
       checked: relevant.filter((r) => r.state === 'checked').length,
       differs: relevant.filter((r) => r.state === 'differs').length,
       open: relevant.filter((r) => r.state === 'todo' || r.state === 'received').length,
+      requested: relevant.filter((r) => r.state === 'requested').length,
     },
   };
 }
@@ -357,7 +396,7 @@ export function buildDecision({ caseData, rulesVersion, programme, facts, rows, 
     needs: outcome === 'notyet' ? needs || '' : null,
     rulesVersion,
     caseRulesVersion: caseData.rulesVersion,
-    facts: Object.entries(facts).map(([field, f]) => ({ field, said: f.said, status: f.status, verified: f.status === VERIFIED ? f.verified : null, document: f.document || null })),
+    facts: Object.entries(facts).map(([field, f]) => ({ field, said: f.said, status: f.status, verified: f.status === VERIFIED ? f.verified : null, document: f.document || null, requested: !!f.requested && f.status !== VERIFIED })),
     conditions: rows.map((r) => ({ field: r.field, rule: r.why, said: r.saidResult, verified: r.verifiedResult, basis: r.basis, final: r.final, override: r.override })),
     // Fingerprints only: the record never carries the photos themselves.
     documents: (caseData.attachments || []).map((a) => ({ id: a.id, docId: a.docId, type: a.type, fingerprint: a.fingerprint, state: reviews[a.id]?.state || 'seen', reason: reviews[a.id]?.reason || null })),

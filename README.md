@@ -40,8 +40,15 @@ the first slice of [`docs/underwriting-and-vetting.md`](docs/underwriting-and-ve
    received** (a document that can confirm it is attached), **Checked**, or
    **Differs from what was said**. What needs the officer comes first,
    mismatches on top; checked facts and facts the programme does not use fold
-   away. The common case is one tap, "Checked, it matches", against a named
-   document; "Doesn't match?" opens a picker for what the document says.
+   away. The common case is one tap, "Checked, it matches", against a
+   document chosen from a select list: what is in the case first, then what
+   would confirm it if seen at the branch, then "Something else…" (a site
+   visit, a call). When nothing in the case can confirm a fact, the row says
+   so up front and names what would; "Ask the applicant for it" marks it
+   **Asked the applicant** and puts that document in the "Not yet" message.
+   "Doesn't match?" opens a picker for what the document says. A bar at the
+   bottom of the screen keeps progress, what Approve waits on, and "Go to
+   decision" in view.
    Accepting a document offers to check the facts it shows (`proves` in
    `rules.json`, which DBJ owns), and Approve says in short words what it
    waits on.

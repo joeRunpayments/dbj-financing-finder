@@ -170,7 +170,15 @@ function renderQuestion(q) {
     input = h('div', { class: 'options', role: 'group', 'aria-label': q.text },
       q.options.map((o) => h('button', {
         class: 'option', type: 'button', 'aria-pressed': String(state.answers[q.id] === o.value),
-        onclick: () => { state.answers[q.id] = o.value; advance(); },
+        onclick: (e) => {
+          if (state.advancing) return;
+          state.advancing = true;
+          state.answers[q.id] = o.value;
+          for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
+          e.currentTarget.classList.add('just-picked');
+          const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280;
+          setTimeout(() => { state.advancing = false; advance(); }, delay);
+        },
       }, h('span', {}, o.label, o.hint && h('small', {}, o.hint)))));
   } else if (q.type === 'multi') {
     const held = new Set(state.answers[q.id] || []);
@@ -275,10 +283,12 @@ function nextStepCard(openGood, near, docs) {
   const lenders = lendersFor(state.rules, p.id).map((l) => l.name);
   const where = lenders.length
     ? `Go to ${lenders.length > 1 ? lenders.slice(0, -1).join(', ') + ' or ' + lenders[lenders.length - 1] : lenders[0]} and ask for ${p.name}.`
-    : `${p.route} Ask for DBJ's ${p.name}.`;
+    : `${p.route} Ask for ${/^DBJ\b/.test(p.name) ? 'the' : "DBJ's"} ${p.name}.`;
+  const dbj = state.rules.resources?.[0];
   return h('article', { class: 'card next-step' },
     h('h3', {}, 'Your next step'),
     h('p', { class: 'step-main' }, h('strong', {}, `${p.plainName}: `), where),
+    !lenders.length && dbj?.contact && h('p', { class: 'muted' }, `Not sure which lender offers it near you? Ask DBJ: ${dbj.contact.split(' · ')[0]}.`),
     (docs.have.length > 0 || docs.missing.length > 0) && h('p', {},
       docs.have.length ? `Bring the ${docs.have.length} ${docs.have.length === 1 ? 'document' : 'documents'} you have` : 'Bring what documents you have',
       docs.missing.length ? `, and get ${docs.missing.length} more first if you can.` : '.'),
@@ -325,6 +335,7 @@ function renderResults() {
   const nearIds = new Set(near.map((m) => m.programme.id));
   const rest = all.filter((m) => m.status === NO && !nearIds.has(m.programme.id));
   const docs = documentChecklist(rules, good, answers.documents || []);
+  state.lastCaseCode ||= newCaseCode();
 
   add(
     h('div', { class: 'progress' }, h('span', { style: 'width:100%' })),

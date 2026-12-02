@@ -400,3 +400,17 @@ details.group > summary { cursor: pointer; margin: 18px 0 8px; font-weight: 600;
 @media (max-width: 420px) { .side { padding: 8px 10px; } .side-value { font-size: 16px; } .compare { gap: 6px; } }
 input[aria-invalid="true"] { border-color: var(--coral) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--coral) 30%, transparent); }
 .override-form .row-error { display: block; font-size: 14px; }
+
+/* ---------- document picker, requested facts, sticky bar ---------- */
+.doc-picker { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.doc-picker select { width: auto; max-width: 100%; }
+.doc-picker input { width: 220px; max-width: 100%; }
+select[aria-invalid="true"] { border-color: var(--coral) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--coral) 30%, transparent); }
+.fact-line.nothing { color: var(--muted); }
+.fact.requested { border-left: 6px solid var(--coral); }
+.state-chip.requested { background: transparent; color: var(--coral); border: 2px solid var(--coral); }
+.seg.requested { background: var(--coral); }
+.sticky-status { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; margin: 16px -16px 0; padding: 10px 16px; background: var(--card); border-top: 2px solid var(--accent); box-shadow: 0 -4px 14px rgb(0 0 0 / .12); font-size: 15px; }
+.sticky-waits { color: var(--muted); flex: 1 1 200px; }
+#decision { scroll-margin-top: 16px; }
+.option.just-picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); box-shadow: inset 6px 0 0 var(--sun), var(--shadow); }

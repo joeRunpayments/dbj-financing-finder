@@ -1,7 +1,7 @@
 import { match, fingerprint, isOpen, opensOnLabel, FIT, MAYBE, NO } from './engine.js';
 import {
   makeCase, readCase, initialFacts, conditionRows, approvalBlockers, draftMessage, buildDecision,
-  answerLabel, verifiedAnswers, checkAttachments, checklist, checkFact, uncheckFact, markReceived, factsDocumentCanConfirm, confirmFromDocument, approvalWaitsOn, makeAttachment, documentsStillNeeded, dataUrlBytes, REJECT_REASONS, SAID, SEEN, VERIFIED, OVERRIDE_REASONS,
+  answerLabel, verifiedAnswers, checkAttachments, checklist, checkFact, uncheckFact, requestFact, cancelRequest, requestedNeeds, markReceived, factsDocumentCanConfirm, confirmFromDocument, approvalWaitsOn, makeAttachment, documentsStillNeeded, dataUrlBytes, REJECT_REASONS, SAID, SEEN, VERIFIED, OVERRIDE_REASONS,
 } from './case.js';
 import { h, appendTo, downloadJSON } from './dom.js';
 import { attachmentUrl, sizeLabel } from './photos.js';
@@ -23,7 +23,8 @@ const state = {
   message: '',
   messageEdited: false,
   records: [], // decisions recorded this session, newest last
-  docFor: {}, // field -> document name typed for it
+  docFor: {}, // field -> document chosen for it
+  docOther: {}, // field -> true when "Something else…" is chosen
   mismatch: null, // field whose "doesn't match" picker is open
   mismatchValue: null,
   rowError: null,
@@ -49,7 +50,7 @@ async function loadCase(data) {
   state.facts = initialFacts(state.rules, state.caseData.answers);
   const best = match(state.rules, state.caseData.answers).find((m) => m.status !== NO);
   state.programmeId = (best || { programme: state.rules.programmes[0] }).programme.id;
-  Object.assign(state, { docFor: {}, mismatch: null, rowError: null, overrides: {}, editingOverride: null, outcome: null, amount: '', needs: '', message: '', messageEdited: false, records: [], error: '' });
+  Object.assign(state, { docFor: {}, docOther: {}, mismatch: null, rowError: null, overrides: {}, editingOverride: null, outcome: null, amount: '', needs: '', message: '', messageEdited: false, records: [], error: '' });
   render();
 }
 
@@ -60,7 +61,7 @@ function render(keepScroll = false) {
   if (!state.caseData) return renderLoader();
   const rows = conditionRows(programme(), state.facts, state.overrides);
   requestAnimationFrame(() => { if (keepScroll) window.scrollTo({ top: y }); });
-  appendTo(root, caseHeader(), checklistSection(), documentsSection(), rulesSection(rows), decisionSection(rows));
+  appendTo(root, caseHeader(), checklistSection(), documentsSection(), rulesSection(rows), decisionSection(rows), stickyBar(rows));
 }
 
 // ---------- loading ----------
@@ -130,7 +131,7 @@ function caseHeader() {
 
 // ---------- the checklist ----------
 
-const STATE_ICON = { todo: '○', received: '◐', checked: '✓', differs: '!' };
+const STATE_ICON = { todo: '○', received: '◐', checked: '✓', differs: '!', requested: '?' };
 
 function factValueControl(q, value, onChange) {
   if (q.type === 'multi') {
@@ -150,29 +151,50 @@ function factRow(row) {
   const p = programme();
   const said = answerLabel(state.rules, row.field, row.said);
   const found = answerLabel(state.rules, row.field, row.verified);
-  const docInput = () => h('input', {
-    type: 'text', list: 'doc-names', value: state.docFor[row.field] ?? (row.proving[0]?.name || ''),
-    placeholder: 'Type or pick a document', 'aria-label': `Document you checked ${row.short} against`,
-    'aria-invalid': state.rowError?.field === row.field ? 'true' : null,
-    'aria-describedby': state.rowError?.field === row.field ? `err-${row.field}` : null,
-    oninput: (e) => {
-      state.docFor[row.field] = e.target.value;
-      if (state.rowError?.field === row.field) {
-        state.rowError = null;
-        e.target.removeAttribute('aria-invalid');
-        document.getElementById(`err-${row.field}`)?.remove();
-      }
-    },
-  });
-  const docChosen = () => (state.docFor[row.field] ?? (row.proving[0]?.name || '')).trim();
+  const OTHER = '__other__';
+  const clearError = () => {
+    if (state.rowError?.field !== row.field) return;
+    state.rowError = null;
+    document.getElementById(`err-${row.field}`)?.remove();
+    for (const el of document.querySelectorAll(`[data-doc-for="${row.field}"]`)) el.removeAttribute('aria-invalid');
+  };
+  const invalid = state.rowError?.field === row.field;
+  const picked = () => state.docFor[row.field] ?? (row.suggest.inCase[0] || '');
+  const docInput = () => {
+    const other = state.docOther[row.field];
+    const value = other ? OTHER : picked();
+    return h('span', { class: 'doc-picker' },
+      h('select', {
+        'data-doc-for': row.field, 'aria-label': `Document you checked ${row.short} against`,
+        'aria-invalid': invalid && !other ? 'true' : null, 'aria-describedby': invalid ? `err-${row.field}` : null,
+        onchange: (e) => {
+          if (e.target.value === OTHER) { state.docOther[row.field] = true; state.docFor[row.field] = ''; render(true); return; }
+          state.docOther[row.field] = false;
+          state.docFor[row.field] = e.target.value;
+          clearError();
+        },
+      },
+      h('option', { value: '', selected: value === '' }, 'Checked against…'),
+      row.suggest.inCase.length > 0 && h('optgroup', { label: 'In this case' }, row.suggest.inCase.map((n) => h('option', { value: n, selected: value === n }, n))),
+      row.suggest.branch.length > 0 && h('optgroup', { label: 'Seen at the branch' }, row.suggest.branch.map((n) => h('option', { value: n, selected: value === n }, n))),
+      h('option', { value: OTHER, selected: other }, 'Something else…')),
+      other && h('input', {
+        type: 'text', 'data-doc-for': row.field, value: state.docFor[row.field] || '', placeholder: 'Site visit, phone call, letter…',
+        'aria-label': `What you checked ${row.short} against`, 'aria-invalid': invalid ? 'true' : null,
+        oninput: (e) => { state.docFor[row.field] = e.target.value; if (e.target.value.trim()) clearError(); },
+      }));
+  };
+  const docChosen = () => (state.docOther[row.field] ? (state.docFor[row.field] || '') : picked()).trim();
   const check = (value) => {
     const document = docChosen();
-    if (!document) { state.rowError = { field: row.field, text: 'Name the document you checked it against.' }; render(true); return; }
+    if (!document) { state.rowError = { field: row.field, text: 'Choose what you checked it against.' }; render(true); return; }
     checkFact(state.facts, row.field, { value, document });
+    state.docOther[row.field] = false;
     Object.assign(state, { mismatch: null, rowError: null, messageEdited: false });
     render(true);
   };
-  const open = row.state === 'todo' || row.state === 'received';
+  const open = row.state === 'todo' || row.state === 'received' || row.state === 'requested';
+  const wouldConfirm = row.suggest.branch.slice(0, 2).join(' or ');
   return h('div', { class: `fact ${row.state}` },
     h('div', { class: 'fact-head' },
       h('p', { class: 'fact-title' },
@@ -192,10 +214,17 @@ function factRow(row) {
             ? [h('span', { class: 'side-value' }, found), h('span', { class: 'side-doc' }, row.document)]
             : h('span', { class: 'side-value empty' }, h('span', { 'aria-hidden': 'true' }, '—'), h('span', { class: 'visually-hidden' }, 'Not checked yet')))),
     row.state === 'received' && h('p', { class: 'fact-line' }, 'Attached: ', row.proving.map((d, i) => [i ? ', ' : '', d.name]), '. Open it under Documents below.'),
+    row.state === 'todo' && !row.suggest.inCase.length && row.field !== 'documents' && h('p', { class: 'fact-line nothing' },
+      'Nothing in this case confirms this yet.', wouldConfirm ? ` ${wouldConfirm} would.` : ''),
+    row.state === 'requested' && h('p', { class: 'fact-line nothing' },
+      'You asked the applicant for ', h('strong', {}, wouldConfirm || 'something that shows this'), '. It goes in the "Not yet" message. When it comes in, check it here.'),
     open && state.mismatch !== row.field && h('div', { class: 'fact-actions' },
       docInput(),
       h('button', { class: 'primary small', onclick: () => check(undefined) }, '✓ Checked, it matches'),
-      h('button', { class: 'link', onclick: () => { state.mismatch = row.field; state.mismatchValue = structuredClone(row.said); render(true); } }, "Doesn't match?")),
+      h('button', { class: 'link', onclick: () => { state.mismatch = row.field; state.mismatchValue = structuredClone(row.said); render(true); } }, "Doesn't match?"),
+      row.state === 'requested'
+        ? h('button', { class: 'link', onclick: () => { cancelRequest(state.facts, row.field); state.messageEdited = false; render(true); } }, 'Cancel the request')
+        : !row.suggest.inCase.length && h('button', { class: 'link', onclick: () => { requestFact(state.facts, row.field); state.rowError = null; state.messageEdited = false; render(true); } }, 'Ask the applicant for it')),
     open && state.mismatch === row.field && h('div', { class: 'fact-actions mismatch' },
       h('p', {}, h('strong', {}, 'What does the document say?')),
       factValueControl(q, state.mismatchValue, (v) => { state.mismatchValue = v; }),
@@ -208,21 +237,31 @@ function factRow(row) {
       h('button', { class: 'link', onclick: () => { uncheckFact(state.rules, state.facts, row.field); state.messageEdited = false; render(true); } }, 'Undo')));
 }
 
+// Stays at the bottom of the screen: where the case stands, and a way to the decision.
+function stickyBar(rows) {
+  const c = checklist(state.rules, programme(), state.facts, state.caseData.attachments, state.reviews).counts;
+  const waits = approvalWaitsOn(state.rules, rows);
+  return h('div', { class: 'sticky-status noprint', role: 'status' },
+    h('span', { class: 'sticky-progress' }, h('strong', {}, `${c.checked} of ${c.relevant} checked`),
+      c.differs ? ` · ${c.differs} ${c.differs === 1 ? 'differs' : 'differ'}` : '', c.requested ? ` · ${c.requested} asked for` : ''),
+    h('span', { class: 'sticky-waits' }, waits.length ? `Approve waits on: ${waits.join(', ')}` : 'Approval is open'),
+    h('a', { class: 'button secondary small', href: '#decision' }, 'Go to decision'));
+}
+
 function checklistSection() {
   const atts = state.caseData.attachments;
   const c = checklist(state.rules, programme(), state.facts, atts, state.reviews);
   const n = c.counts;
   const seg = (count, cls) => count > 0 && h('span', { class: `seg ${cls}`, style: `flex:${count}` });
-  const names = [...new Set([...atts.map((a) => state.rules.documents[a.docId]?.name), ...Object.values(state.rules.documents).map((d) => d.name)])].filter(Boolean);
   return h('section', { class: 'card checklist' },
     h('div', { class: 'checklist-head' },
       h('h2', {}, 'Checklist'),
       h('p', { class: 'muted' }, `${n.checked} of ${n.relevant} checked for ${programme().name}`)),
-    h('div', { class: 'segbar', role: 'img', 'aria-label': `${n.checked} checked, ${n.differs} differ, ${n.open} still need you` },
-      seg(n.checked, 'checked'), seg(n.differs, 'differs'), seg(n.open, 'open')),
+    h('div', { class: 'segbar', role: 'img', 'aria-label': `${n.checked} checked, ${n.differs} differ, ${n.requested} asked for, ${n.open} still need you` },
+      seg(n.checked, 'checked'), seg(n.differs, 'differs'), seg(n.requested, 'requested'), seg(n.open, 'open')),
     h('p', { class: 'checklist-counts' },
-      h('span', {}, '✓ ', `${n.checked} checked`), h('span', {}, '! ', `${n.differs} ${n.differs === 1 ? 'differs' : 'differ'}`), h('span', {}, '○ ', `${n.open} still need you`)),
-    h('datalist', { id: 'doc-names' }, names.map((x) => h('option', { value: x }))),
+      h('span', {}, '✓ ', `${n.checked} checked`), h('span', {}, '! ', `${n.differs} ${n.differs === 1 ? 'differs' : 'differ'}`),
+      n.requested > 0 && h('span', {}, '? ', `${n.requested} asked for`), h('span', {}, '○ ', `${n.open} still need you`)),
     c.needs.length
       ? [h('h3', { class: 'group' }, 'Needs you'), c.needs.map(factRow)]
       : h('p', { class: 'ok-line' }, `Every fact ${programme().name} depends on is checked.`),
@@ -378,7 +417,13 @@ function decisionSection(rows) {
     class: `option outcome ${state.outcome === value ? 'on' : ''}`, 'aria-pressed': String(state.outcome === value), disabled,
     onclick: () => {
       state.outcome = value;
-      if (value === 'notyet' && !state.needs.trim()) state.needs = documentsStillNeeded(state.rules, programme(), state.caseData.attachments, state.reviews).join(', ');
+      if (value === 'notyet' && !state.needs.trim()) {
+        // Requested documents first; a missing document already asked for is not listed twice.
+        const asked = requestedNeeds(state.rules, state.facts);
+        const missing = documentsStillNeeded(state.rules, programme(), state.caseData.attachments, state.reviews)
+          .filter((m) => !asked.some((r) => r.startsWith(m)));
+        state.needs = [...asked, ...missing].join(', ');
+      }
       state.messageEdited = false;
       render();
     },
@@ -386,7 +431,7 @@ function decisionSection(rows) {
 
   const last = state.records[state.records.length - 1];
   return h('section', { class: 'card' },
-    h('h2', {}, 'Decision'),
+    h('h2', { id: 'decision' }, 'Decision'),
     blockers.length
       ? h('div', {},
         h('p', { class: 'waits-on' }, h('strong', {}, 'Approve waits on: '), approvalWaitsOn(state.rules, rows).join(', ')),
