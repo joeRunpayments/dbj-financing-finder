@@ -167,12 +167,7 @@ function renderWelcome() {
             h('h3', {}, 'Tell us in your own words'),
             h('p', { class: 'muted' }, 'Describe your business, in English or Patois. An AI suggests your answers, and you check every one.'),
             h('button', { class: 'primary', onclick: () => describe() }, 'Describe it in my own words'),
-            ai.examples?.length > 0 && [
-              h('p', { class: 'examples-title' }, 'Or start from an example:'),
-              h('ul', { class: 'examples-list' }, ai.examples.map((ex) => h('li', {},
-                h('button', { class: 'example', onclick: () => describe(ex.text), 'aria-label': `Use the example: ${ex.label}` },
-                  h('strong', {}, ex.label), h('span', {}, `“${ex.text}”`))))),
-            ])),
+            exampleList((text) => describe(text)))),
       ]
       : [h('p', {}, w.lines[0]), h('div', { class: 'nav' }, h('span'), h('button', { class: 'primary', onclick: begin }, w.start))],
     h('p', { class: 'muted' }, w.lines[2]),
@@ -342,6 +337,19 @@ function freshAi() {
   return { text: '', consent: false, busy: false, error: '', suggestions: {}, review: {}, changing: null, used: false };
 }
 
+// The example descriptions, shown on the landing page and the describe screen.
+// Picking one only fills the box: nothing is sent until consent and "Suggest".
+function exampleList(onPick) {
+  const examples = state.rules.aiHelper.examples || [];
+  if (!examples.length) return null;
+  return [
+    h('p', { class: 'examples-title' }, 'Or start from an example:'),
+    h('ul', { class: 'examples-list' }, examples.map((ex) => h('li', {},
+      h('button', { class: 'example', type: 'button', onclick: () => onPick(ex.text), 'aria-label': `Use the example: ${ex.label}` },
+        h('strong', {}, ex.label), h('span', {}, `“${ex.text}”`))))),
+  ];
+}
+
 function renderDescribe() {
   const a = state.rules.aiHelper;
   const ai = state.ai;
@@ -359,6 +367,11 @@ function renderDescribe() {
       oninput: (e) => { ai.text = e.target.value; count.textContent = `${ai.text.length} of ${MAX_TEXT} characters`; if (ai.error) { ai.error = ''; document.getElementById('ai-error')?.remove(); } },
     }, ai.text),
     count,
+    h('div', { class: 'describe-examples' }, exampleList((text) => {
+      ai.text = text; ai.error = '';
+      render(true);
+      document.getElementById('ai-text')?.scrollIntoView({ block: 'center' });
+    })),
     h('label', { class: 'consent' },
       h('input', { type: 'checkbox', checked: ai.consent, onchange: (e) => { ai.consent = e.target.checked; if (ai.error) { ai.error = ''; document.getElementById('ai-error')?.remove(); } } }),
       ' ', a.consent),

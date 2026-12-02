@@ -456,3 +456,4 @@ button.example:hover { border-color: var(--accent); }
 button.example strong { font-size: 15px; }
 button.example span { font-size: 14px; color: var(--muted); font-style: italic; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .way h3 { padding-right: 40px; }
+.describe-examples { margin: 4px 0 8px; }
