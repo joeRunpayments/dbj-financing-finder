@@ -44,8 +44,16 @@ done
 [ -n "$URL" ] || { echo "The tunnel did not give an address:"; tail -20 dist/tunnel.log; exit 1; }
 echo "Tunnel: $URL"
 
-# The tunnel can take a few seconds to answer.
-for i in $(seq 1 20); do
+# Wait for Cloudflare to confirm the tunnel is connected (can take a minute),
+# then for the new address to answer.
+echo "Waiting for the tunnel to connect…"
+for i in $(seq 1 90); do
+  grep -q 'Registered tunnel connection' dist/tunnel.log && break
+  sleep 1
+done
+grep -q 'Registered tunnel connection' dist/tunnel.log || { echo "The tunnel did not connect:"; tail -20 dist/tunnel.log; exit 1; }
+CODE=000
+for i in $(seq 1 30); do
   CODE=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: https://joerunpayments.github.io' "$URL/suggest" || true)
   [ "$CODE" = 204 ] && break
   sleep 2
