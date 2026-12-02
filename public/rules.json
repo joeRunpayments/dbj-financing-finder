@@ -830,5 +830,11 @@
     "years",
     "revenue",
     "documents"
-  ]
+  ],
+  "declineFixes": {
+    "amount": "A smaller first loan may fit this programme. Many people borrow in stages.",
+    "years": "Keep trading and keep records of every sale. You can apply again once you reach the time shown.",
+    "revenue": "Ask your bank about DBJ financing for larger businesses.",
+    "documents": "Get the missing document (your loan officer can tell you how) and apply again."
+  }
 }

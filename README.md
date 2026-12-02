@@ -25,11 +25,35 @@ The questions are worded to welcome: a "not sure" on most of them, "a best
 guess is fine", and a promise up front that nothing is saved and nobody's
 credit is touched.
 
-## What comes next
+## The loan officer's screen
 
-[`docs/underwriting-and-vetting.md`](docs/underwriting-and-vetting.md):
-how a readiness pack reaches a loan officer and DBJ, how it is vetted, and a
-one-day build slice for the officer's screen.
+[`officer.html`](public/officer.html) ("For loan officers" in the footer) is
+the first slice of [`docs/underwriting-and-vetting.md`](docs/underwriting-and-vetting.md):
+
+1. The applicant taps **Save for the lender** on their results: a case file
+   with a random case code, their answers and the rules version (as-of date
+   plus a fingerprint of `rules.json`). No name or ID.
+2. The officer opens it, or a sample case. Every fact starts as **Said**. The
+   officer marks it **Seen** or **Verified**, with the value they found and
+   the document they checked it against.
+3. The rules run twice, on what was said and on what is verified. A result
+   that changed after checking is highlighted; a pass that rests only on what
+   was said has a dashed border.
+4. **Approve** stays shut until every rule passes on verified facts or a
+   recorded override. An override needs a reason, the officer's words and the
+   evidence, and the rule's own result stays beside it.
+5. The officer approves, declines or says "not yet", and the message to the
+   applicant is drafted from the rules' own reasons. A decline gives the
+   reasons, what they can do, other help that still fits, DBJ's contact, and
+   a way to ask a person to look again.
+6. **Record decision** saves a decision record: officer, lender, every fact
+   and its status, every rule result and override, the rules fingerprint and
+   the message. A record is never edited; a change is a new record that names
+   the one it corrects.
+
+Everything runs in the browser and nothing is uploaded. Not built yet:
+document photos, a shared case link or QR code, and any storage or lender
+inbox (the design note covers them).
 
 ## How it decides
 

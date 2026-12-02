@@ -130,9 +130,10 @@ export function draftMessage({ rules, programme, outcome, rows, facts, amount, n
   // decline
   const failing = rows.filter((r) => r.final === false);
   const reasons = failing.map((r) => `- ${r.whyNot}.`);
+  // Officer-facing decline: the facts are checked, so never "change your answer".
   const fixes = [...new Set(failing.map((r) => r.field))]
-    .filter((f) => (rules.nearMissFields || []).includes(f))
-    .map((f) => `- ${rules.fixes[f]}`);
+    .filter((f) => rules.declineFixes?.[f])
+    .map((f) => `- ${rules.declineFixes[f]}`);
   const others = match(rules, verifiedAnswers(facts))
     .filter((m) => m.status !== NO && m.programme.id !== programme.id)
     .map((m) => `- ${m.programme.plainName} (${m.programme.name})`);

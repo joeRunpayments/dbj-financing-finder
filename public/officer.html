@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Officer Review</title>
+  <meta name="description" content="A loan officer verifies a Financing Finder case, checks it against DBJ's rules, and records a decision.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="officer">
+  <header class="top">
+    <div class="wrap wide">
+      <p class="eyebrow">Financing Finder · for loan officers</p>
+      <h1>Verify and decide</h1>
+    </div>
+  </header>
+
+  <main class="wrap wide" id="officer" aria-live="polite"></main>
+
+  <footer class="wrap wide foot">
+    <p>Prototype built at Tech Beach. Rules run in your browser; nothing is uploaded. The decision record is a file you save. Rules as of <span id="asof"></span>, fingerprint <code id="fp"></code>. <a href="./">Applicant view</a></p>
+  </footer>
+
+  <script type="module" src="officer.js"></script>
+</body>
+</html>

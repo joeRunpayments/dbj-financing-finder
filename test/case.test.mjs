@@ -84,7 +84,7 @@ test('a decline message gives reasons, what to do, other help, and a way to ask 
   const rows = conditionRows(orbit, facts);
   const msg = draftMessage({ rules, programme: orbit, outcome: 'decline', rows, facts });
   assert.match(msg, /ORBIT covers manufacturing/);
-  assert.match(msg, /What you can do/);
+  assert.doesNotMatch(msg, /What you can do/, 'a verified sector has no fix to offer');
   assert.match(msg, /Other help that still fits/);
   assert.match(msg, /Small business investment loan/);
   assert.match(msg, /\(876\) 929-4000/);
@@ -120,4 +120,13 @@ test('verified answers use the verified value only for verified facts', () => {
   assert.equal(verifiedAnswers(facts).amount, 500000);
   facts.amount.status = VERIFIED;
   assert.equal(verifiedAnswers(facts).amount, 5000000);
+});
+
+test('a decline never tells the applicant to change an answer the officer verified', () => {
+  const facts = verifyAll(initialFacts(rules, { ...baker, amount: 30000001 }));
+  facts.sector.verified = 'retail';
+  const rows = conditionRows(orbit, facts);
+  const msg = draftMessage({ rules, programme: orbit, outcome: 'decline', rows, facts });
+  assert.doesNotMatch(msg, /change this answer/i);
+  assert.match(msg, /smaller first loan/);
 });

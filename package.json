@@ -6,6 +6,6 @@
   "description": "Prototype: a few plain questions in, the right DBJ programme, lender and document checklist out.",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --check public/app.js && node --test test/*.test.mjs"
+    "test": "for f in public/*.js; do node --check $f || exit 1; done && node --test test/*.test.mjs"
   }
 }
