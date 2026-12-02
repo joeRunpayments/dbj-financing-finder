@@ -1,9 +1,9 @@
-// AWS Lambda entry (function URL). Rules ship inside the package as rules.json,
-// copied from public/ at deploy, so the page and the server agree on options.
+// AWS Lambda entry (function URL). The package carries public/rules.json from
+// the same commit as the site, so the page and the server agree on options.
 import { readFileSync } from 'node:fs';
 import { handle } from './core.mjs';
 
-const rulesText = readFileSync(new URL('./rules.json', import.meta.url), 'utf8');
+const rulesText = readFileSync(new URL('../public/rules.json', import.meta.url), 'utf8');
 const rules = JSON.parse(rulesText);
 
 export async function handler(event) {
