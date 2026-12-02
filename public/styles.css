@@ -1,26 +1,45 @@
+/* Island palette. Every text pair is measured at WCAG AA (4.5:1) or better in
+   both themes; see the commit that introduced it. No web fonts: the app stays
+   light and works offline. */
 :root {
-  --bg: #f6f3ec;
-  --card: #ece6d8;
-  --ink: #1d1b18;
-  --muted: #5d574c;
-  --accent: #8a1c1c;
+  --bg: #fbf5e9;          /* sand */
+  --card: #ffffff;
+  --card2: #f3ead6;       /* deeper sand */
+  --ink: #16302f;         /* deep sea ink */
+  --muted: #4f5d58;
+  --accent: #0b5d5e;      /* sea teal: actions, links, bars */
   --accent-ink: #ffffff;
-  --ok: #1f6b3a;
+  --header: #0b5d5e;
+  --header-ink: #fff8e7;
+  --sun: #f4b400;         /* sun gold: highlights */
+  --sun-ink: #16302f;
+  --sun-soft: #ffd666;    /* gold text on the sea header */
+  --coral: #b3332b;       /* hibiscus: one step away */
+  --ok: #1d6b3c;          /* palm */
   --warn: #8a5a00;
-  --line: #d6cdb9;
-  --radius: 14px;
+  --line: #e2d5b8;
+  --shadow: 0 1px 2px rgb(22 48 47 / .06), 0 4px 14px rgb(22 48 47 / .06);
+  --radius: 16px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #171512;
-    --card: #24211c;
-    --ink: #f1ece1;
-    --muted: #b3ab9b;
-    --accent: #e0726a;
-    --accent-ink: #171512;
-    --ok: #7fcf98;
-    --warn: #e7b85a;
-    --line: #3a352d;
+    --bg: #0c1b1d;        /* night sea */
+    --card: #13292c;
+    --card2: #18343a;
+    --ink: #eef5f1;
+    --muted: #a9bcb6;
+    --accent: #4fd1c5;
+    --accent-ink: #0c1b1d;
+    --header: #0a3d40;
+    --header-ink: #fff4d6;
+    --sun: #f6c344;
+    --sun-ink: #0c1b1d;
+    --sun-soft: #ffd666;
+    --coral: #ff8a7a;
+    --ok: #7ad39a;
+    --warn: #f2c14e;
+    --line: #244449;
+    --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 4px 14px rgb(0 0 0 / .25);
   }
 }
 
@@ -225,3 +244,71 @@ table.bars td.barcell { width: 40%; }
 table.bars tbody tr:hover th, table.bars tbody tr:hover td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 @media (max-width: 600px) { table.bars td.barcell { display: none; } }
 .purpose { display: inline-block; margin-left: 8px; font-size: 13px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 10px; }
+
+/* ---------- island layer ---------- */
+:root { --display: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI Rounded", system-ui, sans-serif; }
+h1, h2 { font-family: var(--display); letter-spacing: -.01em; }
+h3 { font-family: var(--display); }
+
+/* Sea header with a soft wave edge and a low sun. */
+.top {
+  position: relative;
+  background:
+    radial-gradient(circle at calc(100% - 34px) 30px, rgb(255 214 102 / .95) 0 16px, rgb(255 214 102 / .16) 17px 30px, transparent 31px),
+    linear-gradient(160deg, var(--header) 0%, color-mix(in srgb, var(--header) 78%, #1f9e94) 100%);
+  color: var(--header-ink);
+  padding: 30px 0 46px;
+  margin-bottom: 8px;
+}
+.top::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 28px;
+  background: var(--bg);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 28' preserveAspectRatio='none'%3E%3Cpath d='M0 18 C 150 2, 300 2, 450 14 S 750 28, 900 14 S 1100 4, 1200 12 L1200 28 L0 28 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 28' preserveAspectRatio='none'%3E%3Cpath d='M0 18 C 150 2, 300 2, 450 14 S 750 28, 900 14 S 1100 4, 1200 12 L1200 28 L0 28 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.top .eyebrow { color: var(--sun-soft); }
+.top .wrap { padding-right: 76px; } /* header text never runs under the sun */
+.top h1 { color: var(--header-ink); font-size: 36px; }
+
+/* Cards: white on sand, soft shadow. */
+.card, .option, .doc, .rule { box-shadow: var(--shadow); }
+.card { border: 1px solid var(--line); }
+.option { background: var(--card); border: 2px solid var(--line); }
+.option:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.option[aria-pressed="true"], .option:has(input:checked) { border-color: var(--accent); box-shadow: inset 6px 0 0 var(--sun), var(--shadow); }
+.card.near { border: 2px dashed var(--coral); }
+details.notfit .card, .answers { background: var(--card2); }
+
+/* Progress: sunrise to sea. */
+.progress { height: 8px; background: var(--card2); }
+.progress > span { background: linear-gradient(90deg, var(--sun), var(--accent)); }
+
+/* Tags. */
+.tag.fits { background: var(--ok); color: var(--bg); }
+.tag.maybe { background: var(--sun); color: var(--sun-ink); }
+.tag.near { background: var(--coral); color: var(--card); }
+
+/* Buttons. */
+button.primary, a.button.primary, label.button.primary, label.file { box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+button.primary:active, a.button.primary:active { transform: translateY(1px); box-shadow: none; }
+button.secondary, a.button.secondary, label.button.secondary { background: var(--card); }
+
+/* Safety in coral, saved in palm, notices in warm gold. */
+.safety-line { border-left-color: var(--coral); }
+.card.safety { border: 2px solid var(--coral); }
+.card.safety h3 { color: var(--coral); }
+.notice { border-left-color: var(--warn); }
+.recorded { border-left-color: var(--ok); }
+
+/* The welcome screen gets a little more room to breathe. */
+#app > h2:first-of-type { margin-top: 18px; }
+.foot { border-top: 0; background: var(--card2); border-radius: var(--radius) var(--radius) 0 0; padding: 18px 16px 32px; }
+.foot a { color: var(--accent); }
+
+/* Print stays plain ink on white. */
+@media print {
+  .top { background: none; color: #000; padding: 0; }
+  .top::after { display: none; }
+  .top h1, .top .eyebrow { color: #000; }
+  .card, .option { box-shadow: none; }
+}
